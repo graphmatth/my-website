@@ -13,7 +13,7 @@ const { style, to, stagger = 3 } = Astro.props
 <a
   href={to}
   data-animate
-  style={`--stagger: ${stagger}; ${style || ""}`}
+  style={`--stagger: ${stagger}; ${String(style) || ""}`}
 >
   <slot />
   <svg
