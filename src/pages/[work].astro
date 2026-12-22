@@ -1,10 +1,8 @@
 ---
 import { getCollection } from "astro:content";
+import { getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
-
-const { work } = Astro.props;
-
-const { Content } = await work.render();
+import { SITE, ids, breadcrumbSchema } from "../seo";
 
 export async function getStaticPaths() {
   const works = await getCollection("works");
@@ -14,9 +12,71 @@ export async function getStaticPaths() {
     props: { work },
   }));
 }
+
+const { work } = Astro.props;
+const { title, description, cover, coverAlt, stack } = work.data;
+
+const { Content } = await work.render();
+
+const pageURL = new URL(Astro.url.pathname, Astro.site).href;
+
+// Social previews need a raster image around 1200px wide.
+const ogImage = cover
+  ? (
+      await getImage({
+        src: cover,
+        width: Math.min(cover.width, 1200),
+        // Keep PNG so transparent backgrounds don't turn black.
+        format: cover.format === "png" ? "png" : "jpg",
+      })
+    ).src
+  : undefined;
+const imageURL = new URL(ogImage ?? SITE.image, Astro.site).href;
+
+const schema = [
+  {
+    "@type": "WebPage",
+    "@id": `${pageURL}#webpage`,
+    url: pageURL,
+    name: `${title} | ${SITE.name}`,
+    description,
+    inLanguage: "en",
+    isPartOf: { "@id": ids.website },
+    about: { "@id": `${pageURL}#work` },
+    breadcrumb: { "@id": `${pageURL}#breadcrumb` },
+  },
+  {
+    "@type": "CreativeWork",
+    "@id": `${pageURL}#work`,
+    name: title,
+    headline: title,
+    description,
+    url: pageURL,
+    image: imageURL,
+    inLanguage: "en",
+    author: { "@id": ids.person },
+    creator: { "@id": ids.person },
+    keywords: stack.join(", "),
+  },
+  {
+    ...breadcrumbSchema([
+      { name: "Home", url: `${SITE.url}/` },
+      { name: "Selected Works", url: `${SITE.url}/#works` },
+      { name: title, url: pageURL },
+    ]),
+    "@id": `${pageURL}#breadcrumb`,
+  },
+];
 ---
 
-<Layout title={work.data.title}>
+<Layout
+  title={title}
+  description={description}
+  image={ogImage}
+  imageAlt={coverAlt ?? title}
+  type="article"
+  schema={schema}
+>
   <!-- Mdx here -->
   <Content />
 </Layout>

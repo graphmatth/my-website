@@ -1,68 +1,76 @@
 ---
+import "../assets/style.css";
+import Nav from "../components/Nav.astro";
+import Footer from "../components/Footer.astro";
+import { SITE, personSchema, websiteSchema } from "../seo";
+
 interface Props {
   title?: string;
   description?: string;
-}
-
-const { title, description } = Astro.props;
-import "../assets/style.css";
-
-const metaTitle = title || "Matthieu Caron - Frontend developer";
-const metaDescription = description || "Portfolio of Matthieu Caron";
-
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-
-import Nav from "../components/Nav.astro";
-import Footer from "../components/Footer.astro";
-
-interface Props {
+  /** Absolute or root-relative URL of a 1200×630 raster image. */
+  image?: string;
+  imageAlt?: string;
+  type?: "website" | "article" | "profile";
+  noindex?: boolean;
+  /** Page-specific Schema.org nodes, merged into the site-wide @graph. */
+  schema?: Record<string, unknown>[];
   footerStager?: number;
 }
 
-const { footerStager } = Astro.props;
+const {
+  title,
+  description = SITE.description,
+  image = SITE.image,
+  imageAlt = SITE.imageAlt,
+  type = "website",
+  noindex = false,
+  schema = [],
+  footerStager,
+} = Astro.props;
+
+const metaTitle = title ? `${title} | ${SITE.name}` : SITE.title;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const imageURL = new URL(image, Astro.site);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [websiteSchema, personSchema, ...schema],
+};
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta name="generator" content={Astro.generator} />
 
     <title>{metaTitle}</title>
-    <meta name="description" content={metaDescription} />
-    <meta name="generator" content={Astro.generator} />
-    <meta content={metaTitle} property="og:title" />
-    <meta content={metaTitle} property="twitter:title" />
-
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.name} />
     <link rel="canonical" href={canonicalURL} />
-    <meta content={metaDescription} name="description" />
-    <meta content={metaDescription} property="og:description" />
-    <meta content={metaDescription} property="twitter:description" />
+    {noindex && <meta name="robots" content="noindex, follow" />}
 
-    <meta content="https://matthieucaron.fr/og-image.jpg" property="og:image" />
-    <meta
-      content="https://matthieucaron.fr/og-image.jpg"
-      property="twitter:image"
-    />
-    <meta property="og:type" content="website" />
-    <meta content="summary_large_image" name="twitter:card" />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={metaTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={imageURL} />
+    <meta property="og:image:alt" content={imageAlt} />
 
-    <script is:inline type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "CreativeWork",
-        "name": "Portfolio of Matthieu Caron",
-        "creator": {
-          "@type": "Person",
-          "name": "Matthieu Caron"
-        },
-        "description": "My frontend portfolio using Astro",
-        "dateCreated": "2024-11-12",
-        "url": "https://matthieucaron.fr",
-        "image": "https://matthieucaron.fr/og-image.jpg"
-      }
-    </script>
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={SITE.twitter} />
+    <meta name="twitter:creator" content={SITE.twitter} />
+    <meta name="twitter:title" content={metaTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={imageURL} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body>
     <Nav />
