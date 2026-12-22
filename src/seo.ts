@@ -1,12 +1,13 @@
 export const SITE = {
   url: "https://matthieucaron.fr",
   name: "Matthieu Caron",
-  title: "Matthieu Caron – Product engineer",
-  jobTitle: "Product engineer",
+  // Name first, both roles in the title: what people search for, in the order they search it.
+  title: "Matthieu Caron – Product & Growth Engineer",
+  jobTitle: "Product & Growth Engineer",
   description:
-    "Matthieu Caron is a product engineer at Luni. He builds the web side of consumer apps: conversion funnels, payments and subscriptions, and the bridge into the app.",
+    "Matthieu Caron is a product and growth engineer at Luni. He builds conversion funnels, payments and subscriptions, and the bridge from web to app.",
   image: "/og-image.jpg",
-  imageAlt: "Matthieu Caron – Product engineer",
+  imageAlt: "Matthieu Caron – Product & Growth Engineer",
   twitter: "@graphmatth",
   sameAs: [
     "https://x.com/graphmatth",
@@ -36,12 +37,20 @@ export const personSchema = {
   "@type": "Person",
   "@id": ids.person,
   name: SITE.name,
+  givenName: "Matthieu",
+  familyName: "Caron",
   jobTitle: SITE.jobTitle,
+  description: SITE.description,
+  hasOccupation: [
+    { "@type": "Occupation", name: "Product engineer" },
+    { "@type": "Occupation", name: "Growth engineer" },
+  ],
   url: `${SITE.url}/`,
   image: `${SITE.url}${SITE.image}`,
   sameAs: SITE.sameAs,
   worksFor: { "@type": "Organization", name: "Luni" },
   knowsAbout: [
+    "Product engineering",
     "Growth engineering",
     "Conversion funnels",
     "Payments and subscriptions",
