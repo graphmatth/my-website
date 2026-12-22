@@ -1,0 +1,90 @@
+# Build on every pull request; build and deploy to the OVH web hosting on every push to main.
+# Setup (once): see "Deployment" in README.md for the secrets and variables this needs.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer push waits for the running one instead of cutting it off.
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Type check and build
+        run: npm run build
+        env:
+          ASTRO_TELEMETRY_DISABLED: 1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          # .htaccess is a dotfile and must ship.
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://matthieucaron.fr
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload to OVH over SFTP
+        env:
+          SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
+          SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+          LFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
+          REMOTE_DIR: ${{ vars.OVH_REMOTE_DIR || 'www' }}
+          # Off by default: only remove files that are no longer in the build once you've
+          # checked that the remote folder holds nothing else.
+          DELETE: ${{ vars.OVH_DELETE_STALE == 'true' && '--delete' || '' }}
+        run: |
+          test -n "$SFTP_HOST" -a -n "$SFTP_USER" -a -n "$LFTP_PASSWORD" || { echo "::error::Missing OVH_SFTP_* secrets"; exit 1; }
+          lftp -c "
+            set sftp:auto-confirm yes
+            set net:max-retries 3
+            set net:timeout 30
+            open --env-password -u \"$SFTP_USER\" \"sftp://$SFTP_HOST\"
+            mirror --reverse --verbose --parallel=4 $DELETE \
+              --exclude-glob .ovhconfig --exclude ^\.well-known/ \
+              dist/ \"$REMOTE_DIR/\"
+          "
+
+      - name: Check the live site
+        run: |
+          sleep 5
+          curl -fsS "https://matthieucaron.fr/?deploy=${GITHUB_SHA}" -o home.html
+          grep -q "Product &amp; Growth Engineer" home.html || { echo "::error::Live home doesn't show the new title"; exit 1; }
+          curl -fsS -o /dev/null "https://matthieucaron.fr/robots.txt"
+          curl -fsS -o /dev/null "https://matthieucaron.fr/sitemap-index.xml"
+          echo "Live site is up to date."
