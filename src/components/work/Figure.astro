@@ -1,0 +1,71 @@
+---
+/* Media for a case study: on a soft card, with an optional caption. `bleed` makes it wider
+   than the text column; `cols` lays several pieces side by side. */
+interface Props {
+  caption?: string;
+  bleed?: boolean;
+  cols?: number;
+  /** Inner padding, for small pieces (component shots) that shouldn't touch the edges. */
+  pad?: boolean;
+  plain?: boolean;
+}
+
+const { caption, bleed = false, cols = 1, pad = false, plain = false } = Astro.props;
+---
+
+<figure class:list={["fig", { bleed, pad, plain }]} style={`--cols: ${cols}`}>
+  <div class="fig-media">
+    <slot />
+  </div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .fig {
+    margin: 0;
+    display: grid;
+    gap: 0.6rem;
+  }
+  .bleed {
+    width: min(1040px, calc(100vw - 2rem));
+    margin-left: 50%;
+    translate: -50% 0;
+  }
+  .fig-media {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    gap: clamp(0.5rem, 2vw, 1rem);
+    align-items: center;
+    border-radius: 12px;
+    background: var(--background-card);
+    overflow: hidden;
+  }
+  .plain .fig-media {
+    background: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .pad .fig-media {
+    padding: clamp(1rem, 4vw, 2.5rem);
+    justify-items: center;
+  }
+  .fig-media > :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .plain .fig-media :global(img) {
+    border-radius: 10px;
+    background: var(--background-card);
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  /* Side by side only where there's room. */
+  @media (max-width: 520px) {
+    .fig-media {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

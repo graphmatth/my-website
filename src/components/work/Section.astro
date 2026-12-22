@@ -1,0 +1,92 @@
+---
+/* A case study section: a short label in the margin, a title, then the text and media. */
+interface Props {
+  label: string;
+  title: string;
+  id?: string;
+}
+
+const { label, title, id = label.toLowerCase().replace(/[^a-z0-9]+/g, "-") } = Astro.props;
+---
+
+<section class="sec" id={id} aria-labelledby={`${id}-title`}>
+  <p class="sec-label">{label}</p>
+  <div class="sec-body">
+    <h2 id={`${id}-title`}>{title}</h2>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .sec {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 1.5rem;
+    scroll-margin-top: 2rem;
+  }
+  .sec-label {
+    font-size: 14px;
+    color: var(--muted);
+    padding-top: 0.1rem;
+  }
+  .sec-body {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .sec-body > :global(*) {
+    margin: 0;
+  }
+  .sec-body h2 {
+    font-weight: 500;
+    max-width: 58ch;
+  }
+  .sec-body :global(p),
+  .sec-body :global(ul) {
+    max-width: 58ch;
+    color: var(--soft);
+  }
+  .sec-body :global(ul) {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .sec-body :global(li) {
+    position: relative;
+    padding-left: 1rem;
+  }
+  .sec-body :global(li)::before {
+    content: "";
+    position: absolute;
+    left: 0.15rem;
+    top: 0.7em;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--muted);
+  }
+  .sec-body :global(:not(pre) > code) {
+    padding: 0.05em 0.35em;
+    border-radius: 4px;
+    background: rgba(var(--fg-color), 0.06);
+    font-size: 0.9em;
+  }
+  .sec-body :global(pre) {
+    margin-top: 0.25rem;
+    font-size: 13px;
+    line-height: 1.55;
+    border-radius: 12px;
+  }
+  .sec-body :global(pre *) {
+    font-size: inherit;
+  }
+  .sec-body :global(figure) {
+    margin-top: 0.75rem;
+  }
+
+  @media (max-width: 640px) {
+    .sec {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.4rem;
+    }
+  }
+</style>

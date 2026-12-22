@@ -1,81 +1,44 @@
 ---
 title: "Go Mojo"
 description: "Go Mojo is FDJ’s free gaming platform. I adapted the games’ UI and built the frontend with React JS, and the mobile app with React Native."
+kind: "Gaming platform"
+lede: "FDJ’s free gaming platform. I adapted the UI of its games, then built the web frontend in React and the mobile app in React Native."
+role: "Frontend developer"
+company: "FDJ"
+platform: "Web & mobile"
 cover: "../../assets/gomojo/home.jpg"
 coverAlt: "Go Mojo homepage"
 draft: false
-stack: ["React JS", "React Native", "Chakra UI", "UI Design"]
+stack: ["React", "React Native", "Chakra UI", "UI design"]
 ---
 
-import Card from "../../components/Card.astro";
-import NextLink from "../../components/NextLink.astro";
-import Tags from "../../components/Tags.astro";
-
 import { Image } from "astro:assets";
+import Section from "../../components/work/Section.astro";
+import Figure from "../../components/work/Figure.astro";
 
 import home from "../../assets/gomojo/home.jpg";
 import leaderboard from "../../assets/gomojo/leaderboard.jpg";
 import vaultRoom from "../../assets/gomojo/vault-room.jpg";
 import keep from "../../assets/gomojo/keep-the-mojo.jpg";
 
-<h1 data-animate style="--stagger: 2; margin-bottom: 1rem">Go Mojo</h1>
+<Figure bleed>
+  <Image src={home} alt="The Go Mojo homepage" widths={[640, 1040, 2080]} sizes="(max-width: 1072px) calc(100vw - 2rem), 1040px" loading="eager" />
+</Figure>
 
-<p class="intro" data-animate style="--stagger: 2; margin-bottom: 1rem">Go Mojo is a free gaming platform offered by the FDJ group. I initially worked
-  on adapting the UI for various games, then worked on the frontend development
-  using React JS and React Native for the mobile applicaion to ensure a smooth
-  and engaging user experience.</p>
+<Section label="Design" title="One look across every game">
+  <p>I started on the interface: adapting the UI of each game so the platform felt like one product.</p>
+</Section>
 
-<Tags tags={frontmatter.stack} />
+<Section label="Build" title="The same platform, on the web and in an app">
+  <p>I then built the frontend in React and the mobile app in React Native, for a smooth, engaging experience on both.</p>
+  <Figure cols={2} plain>
+    <Image src={leaderboard} alt="The Go Mojo leaderboard" widths={[480, 960]} sizes="(max-width: 520px) 100vw, 400px" />
+    <Image src={vaultRoom} alt="The vault room page" widths={[480, 960]} sizes="(max-width: 520px) 100vw, 400px" />
+  </Figure>
+</Section>
 
-<hr data-animate style="--stagger: 2" />
-
-<div class="container">
-  <section data-animate style="--stagger: 3">
-    <Card caption="The homepage">
-      <div class="card-wrapper">
-        <Image
-          src={home}
-          class="img-shadow"
-          alt="The homepage of Go Mojo"
-        />
-      </div>
-    </Card>
-  </section>
-  <section data-animate style="--stagger: 4">
-    <Card caption="The leaderboard">
-      <div class="card-wrapper">
-        <Image
-          src={leaderboard}
-          class="img-shadow"
-          alt="The leaderboard of Go Mojo"
-        />
-      </div>
-    </Card>
-  </section>
-  <section data-animate style="--stagger: 5">
-    <Card caption="The vault room page">
-      <div class="card-wrapper">
-        <Image
-          src={vaultRoom}
-          class="img-shadow"
-          alt="The vault room page"
-        />
-      </div>
-    </Card>
-  </section>
-  <section data-animate style="--stagger: 6">
-    <Card caption="A mini game : Keep the Mojo">
-      <div class="card-wrapper">
-        <Image
-          src={keep}
-          class="img-shadow"
-          alt="A mini game : Keep the Mojo"
-        />
-      </div>
-    </Card>
-
-  </section>
-  <NextLink to="/qomon" stagger={7}>
-    Qomon
-  </NextLink>
-</div>
+<Section label="Games" title="Mini games inside the platform">
+    <Figure caption="Keep the Mojo, one of the mini games">
+    <Image src={keep} alt="The Keep the Mojo mini game" widths={[640, 1280]} sizes="(max-width: 840px) 100vw, 640px" />
+  </Figure>
+</Section>

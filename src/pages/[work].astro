@@ -2,7 +2,7 @@
 import { getCollection } from "astro:content";
 import { getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
-import { SITE, ids, breadcrumbSchema } from "../seo";
+import { SITE, ids, breadcrumbSchema, byWorksOrder } from "../seo";
 
 export async function getStaticPaths() {
   const works = await getCollection("works");
@@ -14,9 +14,20 @@ export async function getStaticPaths() {
 }
 
 const { work } = Astro.props;
-const { title, description, cover, coverAlt, stack } = work.data;
+const { title, description, cover, coverAlt, stack, kind, lede, role, company, platform, year, outcome } = work.data;
 
 const { Content } = await work.render();
+
+const facts = [
+  { k: "Role", v: role },
+  { k: "Company", v: company },
+  { k: "Platform", v: platform },
+  year && { k: "Year", v: year },
+].filter(Boolean) as { k: string; v: string }[];
+
+// The next case study, in the home's order, back to the first after the last.
+const ordered = (await getCollection("works", ({ data }) => !data.draft)).sort(byWorksOrder);
+const next = ordered[(ordered.findIndex((w) => w.slug === work.slug) + 1) % ordered.length];
 
 const pageURL = new URL(Astro.url.pathname, Astro.site).href;
 
@@ -77,6 +88,197 @@ const schema = [
   type="article"
   schema={schema}
 >
-  <!-- Mdx here -->
-  <Content />
+  <article class="cs">
+    <a class="back" href="/#works" data-animate style="--stagger: 1">
+      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"
+        ><path d="M13 8H3m4-4L3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+        ></path></svg
+      >
+      Work
+    </a>
+
+    <header data-animate style="--stagger: 2">
+      <h1>{title} <span class="muted">{kind}</span></h1>
+      <p class="lede">{lede}</p>
+    </header>
+
+    <dl class="facts" data-animate style="--stagger: 2">
+      {
+        facts.map((f) => (
+          <div>
+            <dt>{f.k}</dt>
+            <dd>{f.v}</dd>
+          </div>
+        ))
+      }
+      {
+        outcome && (
+          <div class="facts-outcome">
+            <dt>{outcome.label}</dt>
+            <dd>{outcome.value}</dd>
+          </div>
+        )
+      }
+      <div class="facts-wide">
+        <dt>Stack</dt>
+        <dd>{stack.join(" · ")}</dd>
+      </div>
+    </dl>
+
+    <div class="cs-body" data-animate style="--stagger: 3">
+      <Content />
+    </div>
+
+    {
+      next && next.slug !== work.slug && (
+        <a class="next" href={`/${next.slug}`} data-animate style="--stagger: 4">
+          <span class="next-label">Next</span>
+          <span class="next-title">{next.data.title}</span>
+          <span class="next-kind">
+            {next.data.kind}
+            <svg width="14" height="14" viewBox="0 0 15 15" aria-hidden="true">
+              <path
+                d="M8.15 3.15a.5.5 0 0 1 .7 0l4 4a.5.5 0 0 1 0 .7l-4 4a.5.5 0 0 1-.7-.7L11.29 8H2.5a.5.5 0 0 1 0-1h8.79L8.15 3.85a.5.5 0 0 1 0-.7Z"
+                fill="currentColor"></path>
+            </svg>
+          </span>
+        </a>
+      )
+    }
+  </article>
 </Layout>
+
+<style>
+  .cs {
+    --muted: rgba(var(--fg-color), 0.5);
+    --soft: rgba(var(--fg-color), 0.72);
+    --hair: rgba(var(--fg-color), 0.09);
+    --hair-strong: rgba(var(--fg-color), 0.16);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    color: var(--text-color);
+    line-height: 1.6;
+  }
+  .muted {
+    color: var(--muted);
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 14px;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+  .back svg {
+    transition: transform 200ms var(--ease-out);
+  }
+  .back:focus-visible,
+  .next:focus-visible {
+    outline: 2px solid var(--hair-strong);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  h1 {
+    margin-top: 1.5rem;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  h1 span {
+    font-weight: 400;
+  }
+  .lede {
+    margin-top: 1rem;
+    max-width: 34ch;
+    font-size: clamp(20px, 2.6vw, 24px);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    margin: 2rem 0 2.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--hair);
+  }
+  .facts dt {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .facts dd {
+    margin: 0.1rem 0 0;
+  }
+  .facts-wide {
+    grid-column: 1 / -1;
+  }
+
+  /* The MDX body: sections spaced evenly, media in between. */
+  .cs-body {
+    display: grid;
+    /* Fixed track: the wider-than-column media mustn't stretch it. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .cs-body > :global(*) {
+    margin: 0;
+  }
+
+  .next {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 1rem;
+    margin-top: 4rem;
+    padding: 1rem 0;
+    border-top: 1px solid var(--hair);
+    border-bottom: 1px solid var(--hair);
+    color: inherit;
+    text-decoration: none;
+  }
+  .next-label,
+  .next-kind {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .next-title {
+    font-weight: 500;
+  }
+  .next-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .next svg {
+    transition: transform 200ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .back:hover {
+      color: var(--text-color);
+    }
+    .back:hover svg {
+      transform: translateX(-2px);
+    }
+    .next:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 420px) {
+    .next-kind {
+      font-size: 0;
+      gap: 0;
+    }
+  }
+</style>

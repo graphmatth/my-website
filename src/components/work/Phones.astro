@@ -1,0 +1,60 @@
+---
+/* Screen recordings of a phone app, side by side (a swipeable row on small screens). */
+interface Props {
+  videos: { src: string; label: string }[];
+}
+
+const { videos } = Astro.props;
+---
+
+<div class="phones">
+  {
+    videos.map((v) => (
+      <figure>
+        <video src={v.src} autoplay muted playsinline loop preload="metadata" aria-label={v.label} />
+        <figcaption>{v.label}</figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<style>
+  .phones {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(0.5rem, 2vw, 1.5rem);
+    margin-top: 0.75rem;
+    padding: clamp(1rem, 4vw, 2.5rem);
+    border-radius: 12px;
+    background: var(--background-card);
+  }
+  figure {
+    margin: 0;
+    display: grid;
+    gap: 0.6rem;
+    justify-items: center;
+  }
+  video {
+    width: 100%;
+    max-width: 240px;
+    aspect-ratio: 9 / 19.5;
+    object-fit: cover;
+    border-radius: 14px;
+    background: rgba(var(--fg-color), 0.04);
+  }
+  figcaption {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  @media (max-width: 520px) {
+    .phones {
+      grid-template-columns: repeat(3, 48%);
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+    }
+    figure {
+      scroll-snap-align: center;
+    }
+  }
+</style>

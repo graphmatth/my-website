@@ -209,15 +209,6 @@ picture {
   height: auto;
 }
 
-.link-card img {
-  height: 100%;
-  object-fit: contain;
-}
-
-.img-shadow {
-  filter: drop-shadow(0px 2px 28px rgba(34, 45, 57, 0.05));
-}
-
 .svg-ds {
   --bg: #dadada;
   --primary: var(--text-color);
@@ -235,21 +226,25 @@ picture {
   color: #fff;
 }
 
-.video-goodmed {
+/* Design system cover: three components at their own size, side by side. */
+.ds-trio {
   display: flex;
-  flex-wrap: nowrap;
-  gap: 1rem;
-  overflow-x: auto;
-  background-color: var(--background-card);
-  padding: 2rem;
-  border-radius: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1rem, 4vw, 3rem);
 }
 
-.video-goodmed video {
-  border-radius: 0.5rem;
-  overflow: hidden;
-  max-width: 17rem;
-  min-width: 14rem;
+.ds-trio img {
+  width: auto;
+  max-height: 260px;
+  filter: drop-shadow(0 2px 28px rgba(34, 45, 57, 0.06));
+}
+
+@media (max-width: 520px) {
+  .ds-trio img {
+    max-height: 180px;
+  }
 }
 
 /* -------------------------------------------------------------------
@@ -271,17 +266,6 @@ picture {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-}
-
-.card-wrapper {
-  padding: 2.25rem;
-  @media (max-width: 768px) {
-    padding: 0;
-  }
-
-  img {
-    border-radius: 8px;
-  }
 }
 
 /* -------------------------------------------------------------------
@@ -320,14 +304,6 @@ html .astro-code span {
 /* -------------------------------------------------------------------
   7. utils
 /* ----------------------------------------------------------------- */
-
-.list-style-active {
-  padding-inline-start: 40px;
-
-  & li {
-    list-style: initial;
-  }
-}
 
 .show-mobile {
   display: none;

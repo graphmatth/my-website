@@ -1,78 +1,47 @@
 ---
 title: "Goodmed website"
 description: "Landing pages and technical SEO for the Goodmed and Synapse marketing websites, built with React, Gatsby and Prismic CMS."
+kind: "Marketing website"
+lede: "The marketing websites for Goodmed and Synapse’s other products. I built their landing pages and looked after performance and SEO."
+role: "Frontend developer"
+company: "Synapse"
+platform: "Web"
 cover: "../../assets/goodmed-website/goodmed-website.png"
 coverAlt: "The homepage of the Goodmed website"
 draft: false
-stack: ["React JS", "Gatsby JS", "Prismic CMS", "Styled Component"]
+stack: ["React", "Gatsby", "Prismic CMS", "Styled Components", "Radix UI"]
 ---
 
-import Card from "../../components/Card.astro";
 import { Image } from "astro:assets";
+import Section from "../../components/work/Section.astro";
+import Figure from "../../components/work/Figure.astro";
 import ModalComponent from "../../components/demo-modal-component/index.tsx";
-import NextLink from "../../components/NextLink.astro";
-import Tags from "../../components/Tags.astro";
 
 import goodmedWebsite from "../../assets/goodmed-website/goodmed-website.png";
 import prismicSlice from "../../assets/goodmed-website/prismic-slice.svg";
 
-<h1 data-animate style="--stagger: 2; margin-bottom: 1rem">Goodmed website</h1>
+<Figure bleed>
+  <Image src={goodmedWebsite} alt="The homepage of the Goodmed website" widths={[640, 1040, 1492]} sizes="(max-width: 1072px) calc(100vw - 2rem), 1040px" loading="eager" />
+</Figure>
 
-<p class="intro" data-animate style="--stagger: 2; margin-bottom: 1rem">As part of the marketing team, I worked on the websites for Synapse’s
-  products, including the Goodmed site. I developed landing pages to showcase
-  product features and also worked on the technical SEO aspects of the website.</p>
-<Tags tags={frontmatter.stack} />
-<hr data-animate style="--stagger: 2" />
+<Section label="Scope" title="Product websites, from landing pages to SEO">
+  <p>In the marketing team, I designed, built and maintained the Synapse and Goodmed websites:</p>
+  <ul>
+    <li>Landing pages that showcase each product</li>
+    <li>New features to raise conversion</li>
+    <li>Performance work for a faster experience</li>
+    <li>A cleaner structure for SEO</li>
+  </ul>
+</Section>
 
-<div class="container" data-animate style="--stagger: 3">
+<Section label="CMS" title="Pages built from Prismic slices">
+  <p>Slices are reusable content blocks. Content editors arrange them to build new pages without a developer, and every page stays consistent with the design.</p>
+  <Figure caption="How a page is assembled from Prismic slices">
+    <Image src={prismicSlice} alt="A diagram of a page made of Prismic slices" />
+  </Figure>
+</Section>
 
-<section>
-<h3>Missions</h3>
-<p>As part of the marketing team my main misssion was :</p>
-<ul class="list-style-active">
-  <li>Designed, developed, and maintained Synapse’s and Goodmed's website</li>
-  <li>Created landing pages and integrated designs to showcase products</li>
-  <li>Developed new website features to increase conversion rates</li>
-  <li>Optimized performance to enhance user experience</li>
-  <li>Optimized SEO structure</li>
-</ul>
-<Card caption="The homepage of the Goodmed Website">
-  <div class="card-wrapper">
-      <Image
-          src={goodmedWebsite}
-          class="img-shadow"
-          alt="The homepage of the Goodmed Website"
-      />
-  </div>
-</Card>
-  </section>
-  <section>
-    <h3>Prismic CMS</h3>
-    <p>We used Prismic slices, which are modular content components that allow developers and content creators to build dynamic, customizable pages with ease.
-      Each slice acts as a flexible building block that can be reused and rearranged without requiring additional coding. This modularity gives non-technical teams the ability to update content layouts quickly while still maintaining design consistency.
-      The main advantage of using slices is that they offer great flexibility, enabling teams to scale and adapt content as needed.</p>
-    <Card caption="A schema of prismic slices">
-      <div class="card-wrapper">
-        <Image
-          src={prismicSlice}
-          class="img-shadow"
-          alt="A schema of prismic slices"
-        />
-      </div>
-    </Card>
-
-  </section>
-
-  <section>
-    <h3>Accesibility and visual enhancements</h3>
-    <p>I used tools and CSS techniques like Radix UI and clip-path to improve the website’s accessibility, making it more user-friendly and aligned with the initial design.</p>
-
-    <div style="gap: 1rem; display: flex; flex-direction: column;">
-      <ModalComponent client:load  />
-    </div>
-
-  </section>
-  <NextLink to="/gomojo" stagger={3}>
-    Go Mojo
-  </NextLink>
-</div>
+<Section label="Details" title="Accessible, and faithful to the design">
+  <p>Radix UI primitives keep dialogs and menus usable with a keyboard and a screen reader, and CSS techniques like clip-path match the original design closely. Try it below.</p>
+  <ModalComponent client:visible />
+</Section>

@@ -1,81 +1,44 @@
 ---
 title: "Qomon"
 description: "UI adaptation and Vue.js integration of Qomon, a campaign management application, from wireframes and GUI to consistent production interfaces."
+kind: "Web app"
+lede: "A campaign management app. I turned its wireframes into consistent production screens in Vue.js."
+role: "Frontend developer"
+company: "Qomon"
+platform: "Web"
 cover: "../../assets/qomon/dashboard.jpg"
 coverAlt: "The dashboard of the Qomon web application"
 draft: false
-stack: ["Vue JS", "SCSS", "Sketch"]
+stack: ["Vue.js", "SCSS", "Sketch"]
 ---
 
-import Card from "../../components/Card.astro";
-import NextLink from "../../components/NextLink.astro";
-import Tags from "../../components/Tags.astro";
-
 import { Image } from "astro:assets";
+import Section from "../../components/work/Section.astro";
+import Figure from "../../components/work/Figure.astro";
 
-import qomonDashboard from "../../assets/qomon/dashboard.jpg";
-import qomonDashboardWireframe from "../../assets/qomon/dashboard-wireframe.jpg";
-import qomonFormbuilder from "../../assets/qomon/formbuilder.jpg";
-import qomonFormbuilderWireframe from "../../assets/qomon/formbuilder-wireframe.jpg";
+import dashboard from "../../assets/qomon/dashboard.jpg";
+import dashboardWireframe from "../../assets/qomon/dashboard-wireframe.jpg";
+import formbuilder from "../../assets/qomon/formbuilder.jpg";
+import formbuilderWireframe from "../../assets/qomon/formbuilder-wireframe.jpg";
 
-<h1 data-animate style="--stagger: 2; margin-bottom: 1rem">Qomon</h1>
+<Figure bleed>
+  <Image src={dashboard} alt="The dashboard of the Qomon web application" widths={[640, 1040, 2080]} sizes="(max-width: 1072px) calc(100vw - 2rem), 1040px" loading="eager" />
+</Figure>
 
-<p class="intro" data-animate style="--stagger: 2; margin-bottom: 1rem">Qomom is a campaign management application. I contributed to the UI adaptation
-  and web integration of the application’s interfaces using Vue.js, based on
-  wireframes and a GUI, ensuring design consistency and user experience
-  requirements.</p>
+<Section label="Approach" title="From wireframe to production">
+  <p>I adapted the UI from wireframes and the GUI, then integrated each interface in Vue.js, keeping the design consistent and meeting the user experience requirements.</p>
+</Section>
 
-<Tags tags={frontmatter.stack} />
+<Section label="Dashboard" title="The dashboard">
+  <Figure cols={2} plain caption="Wireframe, then the shipped dashboard">
+    <Image src={dashboardWireframe} alt="Wireframe of the Qomon dashboard" widths={[480, 960]} sizes="(max-width: 520px) 100vw, 400px" />
+    <Image src={dashboard} alt="The shipped Qomon dashboard" widths={[480, 960]} sizes="(max-width: 520px) 100vw, 400px" />
+  </Figure>
+</Section>
 
-<hr data-animate style="--stagger: 2" />
-
-<div class="container">
-  <section data-animate style="--stagger: 3">
-    <Card caption="The dashboard of the Qomon web application">
-      <div class="card-wrapper">
-        <Image
-          src={qomonDashboard}
-          class="img-shadow"
-          alt="The dashboard's wireframe of the Qomon web application"
-        />
-      </div>
-    </Card>
-  </section>
-  <section data-animate style="--stagger: 4">
-    <Card caption="The wireframe of the Qomon web application">
-      <div class="card-wrapper">
-        <Image
-          src={qomonDashboardWireframe}
-          class="img-shadow"
-          alt="The dashboard's wireframe of the Qomon web application"
-        />
-      </div>
-    </Card>
-  </section>
-  <section data-animate style="--stagger: 5">
-    <Card caption="The formbuilder of the Qomon web application">
-      <div class="card-wrapper">
-        <Image
-          src={qomonFormbuilder}
-          class="img-shadow"
-          alt="The formbuilder of the Qomon web application"
-        />
-      </div>
-    </Card>
-  </section>
-  <section data-animate style="--stagger: 6">
-    <Card caption="The wireframe formbuilder of the Qomon web application">
-      <div class="card-wrapper">
-        <Image
-          src={qomonFormbuilderWireframe}
-          class="img-shadow"
-          alt="The  wireframe's formbuilder of the Qomon web application"
-        />
-      </div>
-    </Card>
-
-  </section>
-  <NextLink to="/" stagger={7}>
-      Back to the homepage
-  </NextLink>
-</div>
+<Section label="Form builder" title="The form builder">
+  <Figure cols={2} plain caption="Wireframe, then the shipped form builder">
+    <Image src={formbuilderWireframe} alt="Wireframe of the Qomon form builder" widths={[480, 960]} sizes="(max-width: 520px) 100vw, 400px" />
+    <Image src={formbuilder} alt="The shipped Qomon form builder" widths={[480, 960]} sizes="(max-width: 520px) 100vw, 400px" />
+  </Figure>
+</Section>

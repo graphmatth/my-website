@@ -65,12 +65,10 @@ const selected: Project[] = [
   },
 ];
 
-const earlier = [
-  { slug: "goodmed-website", company: "Synapse", kind: "Marketing website" },
-  { slug: "goodmed-application", company: "Synapse", kind: "Mobile app" },
-  { slug: "gomojo", company: "FDJ", kind: "Gaming platform" },
-  { slug: "qomon", company: "Qomon", kind: "Web app" },
-].map((item) => ({ ...item, title: bySlug[item.slug].data.title }));
+const earlier = ["goodmed-website", "goodmed-application", "gomojo", "qomon"].map((slug) => {
+  const { title, company, kind } = bySlug[slug].data;
+  return { slug, title, company, kind };
+});
 
 const experience = [
   { role: "Growth engineer", where: "Luni", when: "2024 – Present", stack: "Next.js · TypeScript · Amplitude · Stripe" },

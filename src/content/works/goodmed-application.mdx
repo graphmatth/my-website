@@ -1,59 +1,46 @@
 ---
 title: "Goodmed application"
 description: "Feature development for Goodmed, Synapse’s B2C app that helps users understand their treatments with reliable information. Built with React, Meteor and Cordova."
+kind: "Mobile app"
+lede: "A consumer app that explains your treatments with reliable medical information. I rebuilt its onboarding and hardened sign-in."
+role: "Frontend developer"
+company: "Synapse"
+platform: "iOS & Android"
 cover: "../../assets/goodmed/goodmed-app.png"
-coverAlt: "3 screenshots of the Goodmed application"
+coverAlt: "Three screens of the Goodmed app: welcome, search and a medication check"
 draft: false
-stack: ["React JS", "Meteor JS", "Cordova", "CSS Module", "Node JS"]
+stack: ["React", "Meteor", "Cordova", "CSS Modules", "Node.js", "TypeORM"]
 ---
 
-import Card from "../../components/Card.astro";
 import { Image } from "astro:assets";
-import NextLink from "../../components/NextLink.astro";
-import Tags from "../../components/Tags.astro";
+import Section from "../../components/work/Section.astro";
+import Figure from "../../components/work/Figure.astro";
+import Phones from "../../components/work/Phones.astro";
 
-import goodmedImage from "../../assets/goodmed/goodmed-app.png";
+import shots from "../../assets/goodmed/goodmed-app.png";
 
+<Figure bleed>
+  <Image src={shots} alt="Three screens of the Goodmed app: welcome, search and a medication check" widths={[640, 1040, 2080]} sizes="(max-width: 1072px) calc(100vw - 2rem), 1040px" loading="eager" />
+</Figure>
 
-<h1 data-animate style="--stagger: 2; margin-bottom: 1rem">Goodmed application</h1>
+<Section label="Context" title="The first screens had to earn trust">
+  <p>Goodmed helps people understand their treatments, so new users need to trust it before they share anything. The onboarding is where that happens, and it needed a clearer order: what to show first, and what could wait.</p>
+</Section>
 
-<p class="intro" data-animate style="--stagger: 2; margin-bottom: 1rem">I worked on the development of features for Synapse’s B2C application :
-  Goodmed. The purpose of the app is to help users better understand their
-  treatments with reliable information.</p>
-<Tags tags={frontmatter.stack} />
-<hr data-animate style="--stagger: 2" />
+<Section label="Onboarding" title="One idea per screen, and a visible end">
+  <p>With the product design team, I restructured the flow to put the most useful information first, then built it screen by screen, fully compatible with the existing API.</p>
+  <p>A progress bar shows how much is left, which encourages people to finish.</p>
+  <Phones videos={[
+    { src: "/goodmed-app/goodmed-intro.mp4", label: "Intro" },
+    { src: "/goodmed-app/goodmed-onboarding.mp4", label: "Health profile" },
+    { src: "/goodmed-app/goodmed-check.mp4", label: "Medication check" },
+  ]} />
+</Section>
 
-<div class="container">
-  <section data-animate style="--stagger: 3">
-    <Card>
-      <Image
-        src={goodmedImage}
-        class="img-shadow"
-        alt="3 screenshots of the Goodmed application"
-      />
-    </Card>
-  </section>
-  <section data-animate style="--stagger:4">
-    <h3>New onboarding</h3>
-    <p>As part of my work on the Goodmed application, I focused on enhancing the user onboarding experience to drive better engagement and improve key metrics. In collaboration withe the product design team we restructured the flow to improve the overall user experience by organizing and prioritizing information more effectively. This approach helped users navigate the app more intuitively.</p>
-    <div className="video-goodmed">
-      <video autoplay muted playsinline loop width="100%" src="/goodmed-app/goodmed-intro.mp4">
-        Your browser does not support HTML5 video.
-      </video>
-      <video autoplay muted playsinline loop width="100%" src="/goodmed-app/goodmed-onboarding.mp4">
-        Your browser does not support HTML5 video.
-      </video>
-      <video autoplay muted playsinline loop width="100%" src="/goodmed-app/goodmed-check.mp4">
-        Your browser does not support HTML5 video.
-      </video>
-    </div>
-    <p>Additionally, we also introduced a progress bar, which provided a visual guide and encouraged users to complete the onboarding process. All these improvements contributed to an increase in the conversion rate. Throughout the development process, I ensured that all new features were fully compatible with the existing API, ensuring seamless integration and functionality.</p>
-    <h3>Connection Blocking</h3>
-    <p>I also developed features on the backend side like blocking the connection after X unsuccessful login attempts.
-        This was implemented within a backend specifically designed for user management, built in Node.js using TypeORM.
-        The user management handled user authentication and security, ensuring reliable and scalable performance.</p>
-  </section>
-  <NextLink to="/goodmed-website" stagger={5}>
-    Goodmed website
-  </NextLink>
-</div>
+<Section label="Security" title="Lockout after failed sign-ins">
+  <p>On the user-management service (Node.js, TypeORM), which handles authentication and security, I added a lockout after a number of failed sign-in attempts.</p>
+</Section>
+
+<Section label="Result" title="A higher conversion rate">
+  <p>The new onboarding and its progress bar raised the onboarding conversion rate, with no change needed on the API side.</p>
+</Section>
