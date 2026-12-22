@@ -148,6 +148,93 @@ const schema = [
   </article>
 </Layout>
 
+<script>
+  import { initLightbox } from "../scripts/lightbox.ts";
+  initLightbox();
+</script>
+
+<style is:global>
+  /* Screenshots open in a lightbox. */
+  [data-zoom] img {
+    cursor: zoom-in;
+  }
+  [data-zoom] img:focus-visible {
+    outline: 2px solid rgba(var(--fg-color), 0.3);
+    outline-offset: 3px;
+  }
+  .lb {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: grid;
+    place-items: center;
+    cursor: zoom-out;
+    overflow: hidden;
+  }
+  .lb:not([open]) {
+    display: none;
+  }
+  .lb::backdrop {
+    background: rgba(10, 10, 10, 0.72);
+    backdrop-filter: blur(8px);
+    opacity: 1;
+    transition: opacity 260ms ease;
+  }
+  @starting-style {
+    .lb[open]::backdrop {
+      opacity: 0;
+    }
+  }
+  .lb.lb-leaving::backdrop {
+    opacity: 0;
+  }
+  .lb-img {
+    width: auto;
+    height: auto;
+    max-width: 92vw;
+    max-height: 86dvh;
+    border-radius: 6px;
+    transform-origin: 0 0;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+    background: var(--background-card);
+  }
+  .lb-close {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 32px;
+    padding: 0 0.8rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: opacity 200ms ease;
+  }
+  .lb-close kbd {
+    font: inherit;
+    font-size: 12px;
+    opacity: 0.6;
+  }
+  .lb.lb-leaving .lb-close {
+    opacity: 0;
+  }
+  @media (hover: none) {
+    .lb-close kbd {
+      display: none;
+    }
+  }
+</style>
+
 <style>
   .cs {
     --muted: rgba(var(--fg-color), 0.5);

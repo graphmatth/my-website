@@ -8,12 +8,14 @@ interface Props {
   /** Inner padding, for small pieces (component shots) that shouldn't touch the edges. */
   pad?: boolean;
   plain?: boolean;
+  /** Click to enlarge. On by default for screenshots, off for padded component shots. */
+  zoom?: boolean;
 }
 
-const { caption, bleed = false, cols = 1, pad = false, plain = false } = Astro.props;
+const { caption, bleed = false, cols = 1, pad = false, plain = false, zoom = !pad } = Astro.props;
 ---
 
-<figure class:list={["fig", { bleed, pad, plain }]} style={`--cols: ${cols}`}>
+<figure class:list={["fig", { bleed, pad, plain }]} style={`--cols: ${cols}`} data-zoom={zoom ? "" : undefined}>
   <div class="fig-media">
     <slot />
   </div>
