@@ -108,6 +108,22 @@
     outline-offset: 2px;
   }
 
+  /* Touch: 36 px targets (Apple's floor is 44 incl. spacing), slightly larger icons. */
+  @media (pointer: coarse) {
+    .toggle-theme {
+      gap: 4px;
+      padding: 3px;
+    }
+    .toggle-theme button {
+      width: 36px;
+      height: 36px;
+    }
+    .toggle-theme svg {
+      width: 17px;
+      height: 17px;
+    }
+  }
+
   @media (hover: hover) and (pointer: fine) {
     .toggle-theme button:hover {
       color: var(--text-color);

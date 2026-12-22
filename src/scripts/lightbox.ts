@@ -49,8 +49,12 @@ export function initLightbox(root: ParentNode = document) {
       bigImg.src = m.currentSrc || m.src;
       bigImg.alt = m.alt;
       bigImg.style.aspectRatio = `${m.naturalWidth} / ${m.naturalHeight}`;
+      bigVideo.removeAttribute("src");
     } else {
       big = bigVideo;
+      // Drop the last screenshot so it can never show behind the recording.
+      bigImg.removeAttribute("srcset");
+      bigImg.removeAttribute("src");
       bigVideo.src = m.currentSrc || m.src;
       bigVideo.setAttribute("aria-label", label(m));
       bigVideo.style.aspectRatio = getComputedStyle(m).aspectRatio;
