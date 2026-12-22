@@ -1,0 +1,303 @@
+---
+/* The "Need me anyway?" letter. Logic lives in src/scripts/hireLetter.ts. */
+---
+
+<div class="hl" data-hire-letter>
+  <p class="hl-meta">
+    <span>To Matthieu Caron</span>
+    <span>Subject: <span class="hl-subject"></span></span>
+  </p>
+  <p class="hl-text" tabindex="-1"></p>
+  <div class="hl-picker"></div>
+  <div class="hl-actions"></div>
+</div>
+
+<style is:global>
+  .hl {
+    --muted: rgba(var(--fg-color), 0.5);
+    --faint: rgba(var(--fg-color), 0.3);
+    --hair: rgba(var(--fg-color), 0.09);
+    --hair-strong: rgba(var(--fg-color), 0.18);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    color: var(--text-color);
+    line-height: 1.5;
+  }
+
+  .hl button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .hl :focus-visible {
+    outline: 2px solid var(--hair-strong);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  .hl-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--hair);
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .hl-meta span {
+    font-size: 14px;
+  }
+  .hl-subject {
+    color: var(--text-color);
+  }
+
+  /* The letter */
+  .hl .hl-text:focus-visible {
+    outline: none;
+  }
+  .hl-text {
+    font-size: clamp(24px, 4.2vw, 34px);
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.026em;
+    outline: none;
+  }
+  .hl-text * {
+    font-size: inherit;
+  }
+  .hl .swap {
+    display: grid;
+  }
+  .hl .swap > .layer {
+    grid-area: 1 / 1;
+    display: block;
+    min-width: 0;
+  }
+
+  /* One span per word, so each can resolve, grow or close on its own. */
+  .hl .tok {
+    display: inline-block;
+    white-space: nowrap;
+  }
+  .hl .tok.moving {
+    clip-path: inset(-0.4em -1px -0.4em -1px);
+  }
+
+  /* Blanks stay inline so a long answer keeps flowing on its lines. */
+  .hl .slot {
+    border-radius: 5px;
+    color: var(--faint);
+    cursor: pointer;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 100% 1.5px;
+    background-position: 0 94%;
+    background-repeat: no-repeat;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+  /* Filled blanks keep a hairline so they still read as editable. */
+  .hl .slot[data-filled="true"] {
+    color: var(--text-color);
+    background-image: linear-gradient(var(--hair-strong), var(--hair-strong));
+  }
+  .hl .slot[aria-expanded="true"] {
+    color: var(--text-color);
+    background-color: rgba(var(--fg-color), 0.07);
+    box-shadow: 0 0 0 3px rgba(var(--fg-color), 0.07);
+  }
+  .hl .slot[aria-expanded="true"][data-filled="false"] {
+    background-image: linear-gradient(currentColor, currentColor);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hl .slot:hover:not([aria-expanded="true"]) {
+      background-color: rgba(var(--fg-color), 0.04);
+      box-shadow: 0 0 0 3px rgba(var(--fg-color), 0.04);
+    }
+    .hl .slot[data-filled="false"]:hover {
+      color: var(--muted);
+    }
+  }
+  .hl .slot:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px var(--hair-strong);
+  }
+
+  /* Picker */
+  .hl-picker {
+    margin-top: 1.75rem;
+  }
+  .hl-label {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 14px;
+  }
+  .hl-label span {
+    font-size: 14px;
+  }
+  .hl-help {
+    color: var(--muted);
+  }
+
+  .hl .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .hl .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 36px;
+    padding: 0 0.95rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px var(--hair-strong);
+    color: var(--muted);
+    font-size: 15px;
+    white-space: nowrap;
+    transition:
+      background-color 160ms ease,
+      color 160ms ease,
+      box-shadow 160ms ease,
+      transform 160ms var(--ease-out);
+  }
+  .hl .tag span {
+    font-size: 15px;
+  }
+  .hl .tag[aria-pressed] {
+    padding-left: 0.7rem;
+  }
+  .hl .tag[aria-pressed="true"],
+  .hl .tag[aria-checked="true"] {
+    background: var(--text-color);
+    color: var(--background);
+    box-shadow: inset 0 0 0 1px var(--text-color);
+  }
+  .hl .tag:active {
+    transform: scale(0.96);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hl .tag:hover:not([aria-pressed="true"]):not([aria-checked="true"]) {
+      color: var(--text-color);
+      box-shadow: inset 0 0 0 1px rgba(var(--fg-color), 0.34);
+    }
+  }
+  /* "Not sure" is a way out, not a skill: dashed so it reads differently. */
+  .hl .tag-unsure:not([aria-pressed="true"]):not([aria-checked="true"]) {
+    box-shadow: none;
+    outline: 1px dashed var(--hair-strong);
+    outline-offset: -1px;
+  }
+  .hl .tag-icon {
+    width: 14px;
+    height: 14px;
+    flex: none;
+  }
+  .hl .tag-icon path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      transform 220ms var(--ease-out),
+      opacity 160ms ease,
+      stroke-dashoffset 260ms var(--ease-out);
+  }
+  .hl .tag-icon .i-check {
+    opacity: 0;
+    stroke-dasharray: 14;
+    stroke-dashoffset: 14;
+  }
+  .hl .tag[aria-pressed="true"] .i-plus {
+    opacity: 0;
+    transform: rotate(90deg) scale(0.6);
+  }
+  .hl .tag[aria-pressed="true"] .i-check {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+
+  /* Actions */
+  .hl-actions {
+    margin-top: 1.75rem;
+  }
+  .hl-picker:has(> .layer:not(.leaving) > *) + .hl-actions {
+    margin-top: 2.25rem;
+  }
+  .hl-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
+  }
+  .hl-row-tight {
+    margin-top: 1rem;
+  }
+  .hl-note {
+    margin-top: 0.85rem;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .hl-spacer {
+    flex: 1;
+  }
+  .hl .hl-switch {
+    font-size: 14px;
+  }
+  .hl .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 1.1rem;
+    border-radius: 999px;
+    background: var(--text-color);
+    color: var(--background);
+    font-size: 15px;
+    font-weight: 500;
+    transition: transform 160ms var(--ease-out);
+  }
+  .hl .btn-primary:active {
+    transform: scale(0.97);
+  }
+  .hl .btn-ghost {
+    font-size: 15px;
+    color: var(--muted);
+    transition:
+      color 150ms ease,
+      transform 160ms var(--ease-out);
+  }
+  .hl .btn-ghost * {
+    font-size: inherit;
+  }
+  .hl .btn-ghost:active {
+    transform: scale(0.97);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hl .btn-ghost:hover {
+      color: var(--text-color);
+    }
+  }
+  .hl kbd {
+    font: inherit;
+    font-size: 12px;
+    opacity: 0.6;
+  }
+  /* Keyboard hints only where there's a keyboard. */
+  @media (hover: none) {
+    .hl kbd,
+    .ov-close kbd {
+      display: none;
+    }
+  }
+</style>

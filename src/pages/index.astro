@@ -1,5 +1,6 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import HireOverlay from "../components/HireOverlay.astro";
 import { getCollection } from "astro:content";
 import { SITE, ids, byWorksOrder } from "../seo";
 
@@ -119,7 +120,14 @@ const schema = [
   </p>
   <p class="status" data-animate style="--stagger: 2">
     <span class="status-dot" aria-hidden="true"></span>
-    Not available for new roles right now
+    <span>Not available for new roles right now</span>
+    <span class="status-sep" aria-hidden="true">·</span>
+    <a class="need" href="mailto:matthieu.caron.pro@gmail.com" data-need aria-haspopup="dialog">
+      Need me anyway?
+      <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
   </p>
 
   <section id="works" data-animate style="--stagger: 3">
@@ -193,6 +201,8 @@ const schema = [
       }
     </ul>
   </section>
+
+  <HireOverlay />
 </Layout>
 
 <style>
@@ -235,12 +245,71 @@ const schema = [
   }
 
   .status {
-    display: inline-flex;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.25rem 0.5rem;
     margin-top: 1rem;
     font-size: 14px;
     color: var(--muted);
+  }
+
+  .status span,
+  .status a {
+    font-size: 14px;
+  }
+
+  .status-sep {
+    opacity: 0.6;
+  }
+
+  /* On narrow screens the link takes its own line, so the dot would dangle. */
+  @media (max-width: 520px) {
+    .status-sep {
+      display: none;
+    }
+    .need {
+      flex-basis: 100%;
+    }
+  }
+
+  /* On narrow screens the link takes its own line, so the dot would dangle. */
+  @media (max-width: 520px) {
+    .status-sep {
+      display: none;
+    }
+    .need {
+      flex-basis: 100%;
+    }
+  }
+
+  .need {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--text-color);
+    text-decoration: none;
+    transition: opacity 150ms ease;
+  }
+
+  .need svg {
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .need:active {
+    opacity: 0.7;
+  }
+
+  .need:focus-visible {
+    outline: 2px solid var(--hair-strong);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .need:hover svg {
+      transform: translateX(2px);
+    }
   }
 
   .status-dot {
