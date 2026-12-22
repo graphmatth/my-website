@@ -5,7 +5,7 @@ export const SITE = {
   title: "Matthieu Caron – Monetization & Growth Engineer",
   jobTitle: "Monetization & Growth Engineer",
   description:
-    "Matthieu Caron, growth engineer at Luni. Backend for payments and subscriptions in consumer apps: Stripe, PayPal, entitlements, checkout.",
+    "Matthieu Caron, growth engineer at Luni. Backend for payments and subscriptions in consumer apps: Stripe, Paddle, webhooks, entitlements.",
   image: "/og-image.jpg",
   imageAlt: "Matthieu Caron – Monetization & Growth Engineer",
   twitter: "@graphmatth",
@@ -53,7 +53,9 @@ export const personSchema = {
     "Monetization engineering",
     "Payments and subscriptions",
     "Stripe",
+    "Paddle",
     "PayPal",
+    "Webhooks",
     "Entitlements",
     "Growth engineering",
     "Conversion funnels",
