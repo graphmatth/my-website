@@ -65,7 +65,7 @@ table {
   transition: background-color 0.1s;
 
   /* Typo */
-  font-family: DMSansVariable, sans-serif;
+  font-family: DMSansVariable, "DMSans Fallback", sans-serif;
   font-feature-settings:
     "liga" 1,
     "calt" 1;
@@ -129,9 +129,23 @@ html.dark {
   src: url("/fonts/DMSans.woff2") format("woff2");
 }
 
+/*
+  Arial resized to DM Sans' metrics (measured in Chrome: width 93.34%, ascent 0.99em,
+  descent 0.31em). Text set in the fallback takes the same room, so the page
+  doesn't reflow when DM Sans arrives on a slow connection.
+*/
+@font-face {
+  font-family: "DMSans Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 93.34%;
+  ascent-override: 106.06%;
+  descent-override: 33.21%;
+  line-gap-override: 0%;
+}
+
 @supports (font-variation-settings: normal) {
   :root {
-    font-family: DMSansVariable, sans-serif;
+    font-family: DMSansVariable, "DMSans Fallback", sans-serif;
   }
 }
 

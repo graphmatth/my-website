@@ -71,6 +71,12 @@
   }
   .hl .swap {
     display: grid;
+    position: relative;
+  }
+  /* While a block glides to its new height, the outgoing content stays inside it. */
+  .hl .resizing {
+    overflow: clip;
+    overflow-clip-margin: 8px;
   }
   .hl .swap > .layer {
     grid-area: 1 / 1;
@@ -248,12 +254,6 @@
     margin-top: 0.85rem;
     font-size: 14px;
     color: var(--muted);
-  }
-  .hl-spacer {
-    flex: 1;
-  }
-  .hl .hl-switch {
-    font-size: 14px;
   }
   .hl .btn-primary {
     display: inline-flex;

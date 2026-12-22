@@ -29,11 +29,14 @@ import HireLetter from "./HireLetter.astro";
     padding: 0;
     border: 0;
     background: color-mix(in srgb, var(--background) 80%, transparent);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    /* Kept moderate: a large backdrop blur is costly to fade, especially in Safari. */
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     color: var(--text-color);
     overflow-y: auto;
     overscroll-behavior: contain;
+    /* While closing it's no longer modal, so it needs its own layer. */
+    z-index: 100;
   }
   .hire-overlay::backdrop {
     background: transparent;
@@ -78,7 +81,7 @@ import HireLetter from "./HireLetter.astro";
       margin-bottom: 6vh;
     }
   }
-  html:has(.hire-overlay[open]) {
+  html:has(.hire-overlay:modal) {
     overflow: hidden;
   }
 </style>
@@ -96,39 +99,63 @@ import HireLetter from "./HireLetter.astro";
   let closing = false;
   let opener: HTMLElement | null = null;
 
+  /** Where the overlay is right now, so an interrupted open or close turns around from there. */
+  const now = (el: HTMLElement): Keyframe => {
+    const cs = getComputedStyle(el);
+    return { opacity: cs.opacity, filter: cs.filter === "none" ? "blur(0px)" : cs.filter };
+  };
+  const stop = (el: HTMLElement) => el.getAnimations().forEach((a) => a.cancel());
+
   function openOverlay(trigger?: HTMLElement) {
-    opener = trigger ?? null;
+    if (trigger) opener = trigger;
+    const reopening = closing && dialog.open;
+    const dialogFrom = dialog.open ? now(dialog).opacity : 0;
+    const innerFrom = now(inner);
     closing = false;
-    [dialog, inner].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+    stop(dialog);
+    stop(inner);
+    dialog.style.pointerEvents = "";
+    if (dialog.open && !dialog.matches(":modal")) dialog.close();
     if (!dialog.open) dialog.showModal();
-    dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms(220), easing: EASE });
-    mounted?.destroy();
-    mounted = mountLetter(letter, { onClose: closeOverlay });
+    dialog.animate([{ opacity: dialogFrom }, { opacity: 1 }], { duration: ms(220), easing: EASE });
+    if (reopening) {
+      // Changed their mind mid-close: bring the same letter back, answers included.
+      inner.animate([innerFrom, { opacity: 1, filter: "blur(0px)" }], { duration: ms(200), easing: EASE });
+    } else {
+      mounted?.destroy();
+      mounted = mountLetter(letter, { onClose: closeOverlay });
+    }
     letter.querySelector<HTMLElement>(".hl-text")?.focus({ preventScroll: true });
   }
 
   function closeOverlay() {
     if (closing || !dialog.open) return;
     closing = true;
+    const dialogFrom = now(dialog).opacity;
+    const innerFrom = now(inner);
+    stop(dialog);
+    stop(inner);
+    // Hand the page back on the click: no longer modal, and clicks go through while it fades.
+    dialog.close();
+    dialog.show();
+    dialog.style.pointerEvents = "none";
+    opener?.focus({ preventScroll: true });
     // Quicker than the entrance, and everything leaves at once.
-    inner.animate(
-      [
-        { opacity: 1, filter: "blur(0px)" },
-        { opacity: 0, filter: "blur(6px)" },
-      ],
-      { duration: ms(160), easing: EASE, fill: "forwards" },
-    );
+    inner.animate([innerFrom, { opacity: 0, filter: "blur(6px)" }], { duration: ms(160), easing: EASE, fill: "forwards" });
     dialog
-      .animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms(220), delay: ms(40), easing: EASE, fill: "forwards" })
+      .animate([{ opacity: dialogFrom }, { opacity: 0 }], { duration: ms(220), delay: ms(40), easing: EASE, fill: "forwards" })
       .finished.then(() => {
         if (!closing) return;
+        closing = false;
         dialog.close();
+        dialog.style.pointerEvents = "";
         mounted?.destroy();
         mounted = null;
-        [dialog, inner].forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
+        stop(dialog);
+        stop(inner);
         if (location.hash === "#hire") history.replaceState(null, "", location.pathname + location.search);
-        opener?.focus({ preventScroll: true });
-      });
+      })
+      .catch(() => {});
   }
 
   document.addEventListener("click", (e) => {

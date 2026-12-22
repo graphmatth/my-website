@@ -50,24 +50,22 @@ const PICKER_LABEL: Record<Slot, [string, string]> = {
   scope: ["Scope", "one is enough"],
   duration: ["Duration", "a rough idea works"],
 };
-const LEAD = { work: "Hi Matthieu, I’m thinking of you", other: "Hi Matthieu, this one isn’t about work" };
-const SUBJECT = { work: "Thinking of you", other: "Hello" };
 
 /* ---------- motion primitives ---------- */
 
-function fx(el: Element, frames: Keyframe[], o: { duration: number; delay?: number; fill?: FillMode }) {
+function fx(el: Element, frames: Keyframe[], o: { duration: number; delay?: number; fill?: FillMode; easing?: string }) {
   const r = reduced.matches;
-  const layout = "height" in frames[0] || "maxWidth" in frames[0];
-  const f = r && !layout ? frames.map((k) => ({ opacity: k.opacity ?? 1 })) : frames;
+  // Reduced motion: keep the fades, drop movement, blur and reflow (layout snaps into place).
+  const f = r ? frames.map((k) => ({ opacity: k.opacity ?? 1 })) : frames;
   return el.animate(f, {
-    easing: EASE,
+    easing: o.easing || EASE,
     fill: o.fill,
     duration: r ? Math.min(o.duration, 160) : o.duration,
     delay: r ? 0 : o.delay || 0,
   });
 }
 
-const blurIn = (el: Element, delay = 0, duration = 420, rise = 4) =>
+const blurIn = (el: Element, delay = 0, duration = 360, rise = 4) =>
   fx(
     el,
     [
@@ -100,33 +98,54 @@ function wave(start: number, n: number, first = 26, decay = 0.88, min = 5) {
   return out;
 }
 
-function morphHeight(el: HTMLElement, mutate: () => void) {
-  const h0 = el.offsetHeight;
-  mutate();
-  const h1 = el.offsetHeight;
-  const d = Math.abs(h1 - h0);
-  if (d > 1) {
-    fx(el, [{ height: `${h0}px` }, { height: `${h1}px` }], { duration: Math.min(320, Math.max(180, d * 1.2)) });
+/**
+ * Swap the content of a block and glide its height to the new size at the same time,
+ * so what sits below (the Send row) moves smoothly instead of jumping when the
+ * picker opens, or waiting for the fade before snapping up when it closes.
+ */
+function replaceIn(el: HTMLElement, layer: HTMLElement) {
+  el.classList.add("swap");
+  // Start from the height it has right now, even mid-animation.
+  const h0 = el.getBoundingClientRect().height;
+  el.getAnimations().forEach((a) => a.cancel());
+  const old = el.querySelector<HTMLElement>(":scope > .layer:not(.leaving)");
+  if (old) {
+    old.classList.add("leaving");
+    old.inert = true;
+    old.setAttribute("aria-hidden", "true");
+    // Out of the flow right away: it fades in place while the block takes its new size.
+    Object.assign(old.style, { position: "absolute", top: "0", left: "0", right: "0" });
+    blurOut(old)
+      .finished.then(() => old.remove())
+      .catch(() => {});
   }
+  el.append(layer);
+  const h1 = el.getBoundingClientRect().height;
+  const d = Math.abs(h1 - h0);
+  if (d > 1 && !reduced.matches) {
+    el.classList.add("resizing");
+    // Whatever sits below wasn't touched, so it moves with an ease-in-out instead of lurching off.
+    fx(el, [{ height: `${h0}px` }, { height: `${h1}px` }], {
+      duration: Math.min(340, Math.max(240, d * 1.2)),
+      easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+    })
+      .finished.then(() => el.classList.remove("resizing"))
+      .catch(() => {});
+  }
+  return old;
 }
 
 /** Crossfade a block: the old layer blurs out, the new one's children resolve in a short wave. */
 function swapBlock(el: HTMLElement, nodes: Node[], start?: number) {
-  el.classList.add("swap");
-  el.querySelectorAll(":scope > .layer.leaving").forEach((n) => n.remove());
-  const old = el.querySelector<HTMLElement>(":scope > .layer");
   const layer = document.createElement("div");
   layer.className = "layer";
   layer.append(...nodes);
-  if (old) {
-    old.classList.add("leaving");
-    old.inert = true;
-    blurOut(old).finished.then(() => morphHeight(el, () => old.remove()));
-  }
-  el.append(layer);
+  // Layers already on their way out keep fading from where they are.
+  const old = replaceIn(el, layer);
   const parts = [...layer.querySelectorAll<HTMLElement>(".tag, .btn-primary, .btn-ghost, [data-unit]")];
-  const d = wave(start ?? (old ? 90 : 0), parts.length, 30, 0.84, 6);
-  parts.forEach((p, i) => blurIn(p, d[i], 380, 3));
+  // Opened several times per visit: keep the whole group under ~400ms.
+  const d = wave(start ?? (old ? 60 : 0), parts.length, 18, 0.8, 5);
+  parts.forEach((p, i) => blurIn(p, d[i], 240, 3));
   return layer;
 }
 
@@ -181,24 +200,48 @@ function diff(a: string[], b: string[]): Op[] {
   return ops;
 }
 
+type Side = "marginLeft" | "marginRight";
+
+/** Where a word is right now, mid-animation included, so the next move starts from there. */
+function current(s: HTMLElement): Keyframe {
+  const cs = getComputedStyle(s);
+  return {
+    maxWidth: cs.maxWidth === "none" ? `${s.getBoundingClientRect().width}px` : cs.maxWidth,
+    opacity: cs.opacity,
+    filter: cs.filter === "none" ? "blur(0px)" : cs.filter,
+    marginLeft: cs.marginLeft,
+    marginRight: cs.marginRight,
+  };
+}
+
+/** A leaving word goes with the space it was closing, so nothing jumps when it's removed. */
+function dropWord(s: HTMLElement) {
+  const sib = s.dataset.side === "marginRight" ? s.nextSibling : s.dataset.side === "marginLeft" ? s.previousSibling : null;
+  if (sib && sib.nodeType === Node.TEXT_NODE && !sib.textContent!.trim()) sib.remove();
+  s.remove();
+}
+
 /**
  * Rewrite the words inside an inline element. Kept words stay put; new words grow
  * into place and removed words close their gap, each taking one neighbouring space
- * along, so the line reflows smoothly instead of jumping.
+ * along, so the line reflows smoothly instead of jumping. Interruptible: every move
+ * starts from where the word is now, and a word on its way out comes back if needed.
  */
 function morphWords(el: HTMLElement, text: string) {
-  el.querySelectorAll<HTMLElement>(".tok").forEach((t) => t.getAnimations().forEach((a) => a.finish()));
-  el.querySelectorAll(".tok.leaving").forEach((t) => t.remove());
-
-  const oldSpans = [...el.querySelectorAll<HTMLElement>(":scope > .tok")];
+  const olds = [...el.querySelectorAll<HTMLElement>(":scope > .tok")];
   const next = tokenize(text);
   const ops = diff(
-    oldSpans.map((s) => s.textContent || ""),
+    olds.map((s) => s.textContent || ""),
     next,
   );
-  const entries = ops.map((o) => ({ op: o.op, span: o.op === "ins" ? tokSpan(next[o.b!]) : oldSpans[o.a!] }));
-  const delWidth = new Map<HTMLElement, number>();
-  entries.forEach((e) => e.op === "del" && delWidth.set(e.span, e.span.getBoundingClientRect().width));
+  type Entry = { op: "keep" | "revive" | "del" | "gone" | "ins"; span: HTMLElement; from?: Keyframe };
+  const entries: Entry[] = ops.map((o) => {
+    if (o.op === "ins") return { op: "ins", span: tokSpan(next[o.b!]) };
+    const span = olds[o.a!];
+    const leaving = span.classList.contains("leaving");
+    if (o.op === "keep") return leaving ? { op: "revive", span, from: current(span) } : { op: "keep", span };
+    return leaving ? { op: "gone", span } : { op: "del", span, from: current(span) };
+  });
 
   el.replaceChildren();
   const spaces: (Text | null)[] = [];
@@ -215,57 +258,62 @@ function morphWords(el: HTMLElement, text: string) {
 
   const sw = spaceWidth(el);
   const taken = new Set<Text>();
-  entries.forEach((e, i) => {
-    if (e.op === "keep") return;
-    let side: "marginLeft" | "marginRight" | null = null;
-    let own: Text | null = null;
-    if (spaces[i] && !taken.has(spaces[i]!)) [side, own] = ["marginLeft", spaces[i]];
-    else if (spaces[i + 1] && !taken.has(spaces[i + 1]!)) [side, own] = ["marginRight", spaces[i + 1]];
-    if (own) taken.add(own);
+  const claim = (i: number, prefer?: string): Side | null => {
+    const left = spaces[i];
+    const right = spaces[i + 1];
+    const order: [Side, Text | null][] =
+      prefer === "marginRight" ? [["marginRight", right], ["marginLeft", left]] : [["marginLeft", left], ["marginRight", right]];
+    for (const [side, sp] of order) {
+      if (sp && !taken.has(sp)) {
+        taken.add(sp);
+        return side;
+      }
+    }
+    return null;
+  };
 
+  // Words already leaving keep their running animation and their space.
+  entries.forEach((e, i) => e.op === "gone" && claim(i, e.span.dataset.side));
+
+  entries.forEach((e, i) => {
+    if (e.op === "keep" || e.op === "gone") return;
     const s = e.span;
+    const side = claim(i);
+    s.dataset.side = side || "";
+    s.getAnimations().forEach((a) => a.cancel());
     s.classList.add("moving");
-    const shut: Keyframe = { maxWidth: "0px", opacity: 0, filter: "blur(4px)" };
+    const shut: Keyframe = { maxWidth: "0px", opacity: 0, filter: "blur(4px)", marginLeft: "0px", marginRight: "0px" };
     if (side) shut[side] = `${-sw}px`;
 
-    if (e.op === "ins") {
-      const w = s.getBoundingClientRect().width;
-      const open: Keyframe = { maxWidth: `${w}px`, opacity: 1, filter: "blur(0px)" };
-      if (side) open[side] = "0px";
-      fx(s, [shut, open], { duration: 380, delay: i > 0 ? 40 : 0, fill: "backwards" })
-        .finished.then(() => s.classList.remove("moving"))
-        .catch(() => {});
-    } else {
+    if (e.op === "del") {
       s.classList.add("leaving");
-      const open: Keyframe = { maxWidth: `${delWidth.get(s)}px`, opacity: 1, filter: "blur(0px)" };
-      if (side) open[side] = "0px";
-      fx(s, [open, shut], { duration: 260, fill: "forwards" })
-        .finished.then(() => {
-          s.remove();
-          own?.remove();
-        })
+      fx(s, [e.from!, shut], { duration: 220, fill: "forwards" })
+        .finished.then(() => dropWord(s))
         .catch(() => {});
+      return;
     }
+    s.classList.remove("leaving");
+    const open: Keyframe = {
+      maxWidth: `${s.getBoundingClientRect().width}px`,
+      opacity: 1,
+      filter: "blur(0px)",
+      marginLeft: "0px",
+      marginRight: "0px",
+    };
+    fx(s, [e.from ?? shut, open], { duration: 300, fill: "backwards" })
+      .finished.then(() => s.classList.remove("moving"))
+      .catch(() => {});
   });
 }
 
 /** Replace a whole paragraph: old words blur out in place, new ones resolve word by word. */
 function swapText(el: HTMLElement, html: string) {
-  el.classList.add("swap");
-  el.querySelectorAll(":scope > .layer.leaving").forEach((n) => n.remove());
-  const old = el.querySelector<HTMLElement>(":scope > .layer");
   const layer = document.createElement("span");
   layer.className = "layer";
   layer.innerHTML = html;
-  if (old) {
-    old.classList.add("leaving");
-    old.inert = true;
-    old.setAttribute("aria-hidden", "true");
-    blurOut(old).finished.then(() => morphHeight(el, () => old.remove()));
-  }
-  el.append(layer);
+  const old = replaceIn(el, layer);
   const words = [...layer.querySelectorAll<HTMLElement>(".tok")].filter((w) => !w.closest("[hidden]"));
-  const d = wave(old ? 70 : 0, words.length);
+  const d = wave(old ? 70 : 0, words.length, 22);
   words.forEach((w, i) => blurIn(w, d[i]));
   return layer;
 }
@@ -288,11 +336,10 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   const picker = root.querySelector<HTMLElement>(".hl-picker")!;
   const actions = root.querySelector<HTMLElement>(".hl-actions")!;
 
-  const S = { work: true, skills: [] as string[], scope: "", duration: "" };
+  const S = { skills: [] as string[], scope: "", duration: "" };
   let active: Slot | null = null;
   let timer = 0;
   let done = false;
-  let clauseAnims: Animation[] = [];
 
   const find = (list: Opt[], id: string) => list.find((o) => o.id === id);
   const joinList = (w: string[]) => (w.length < 2 ? w.join("") : `${w.slice(0, -1).join(", ")} and ${w.at(-1)}`);
@@ -305,20 +352,25 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   const live = (sel: string) => text.querySelector<HTMLElement>(`.layer:not(.leaving) ${sel}`)!;
 
   function email() {
-    const lines = ["Hi Matthieu,", ""];
-    if (S.work) {
-      const parts = [
-        value("skills") && `for ${value("skills")}`,
-        value("scope") && `as ${value("scope")}`,
-        value("duration") && `for ${value("duration")}`,
-      ].filter(Boolean);
-      lines.push(`I'm thinking of you${parts.length ? ` ${parts.join(", ")}` : ""}.`, "", "A few words about the project:", "");
-    }
-    lines.push("", "", "Sent from matthieucaron.fr");
+    // Blanks left empty are simply left out of the email.
+    const parts = [
+      value("skills") && `for ${value("skills")}`,
+      value("scope") && `as ${value("scope")}`,
+      value("duration") && `for ${value("duration")}`,
+    ].filter(Boolean);
+    const lines = [
+      "Hi Matthieu,",
+      "",
+      `I'm thinking of you${parts.length ? ` ${parts.join(", ")}` : ""}.`,
+      "",
+      "A few words about the project:",
+      "",
+      "",
+      "",
+      "Sent from matthieucaron.fr",
+    ];
     const scope = find(SCOPES, S.scope);
-    const subj = S.work
-      ? `Thinking of you${scope && scope.id !== UNSURE ? `: ${scope.label.toLowerCase()}` : ""}`
-      : SUBJECT.other;
+    const subj = `Thinking of you${scope && scope.id !== UNSURE ? `: ${scope.label.toLowerCase()}` : ""}`;
     return { subject: subj, body: lines.join("\n") };
   }
 
@@ -330,9 +382,9 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   function compose() {
     swapText(
       text,
-      `<span class="lead">${tokensHTML(S.work ? LEAD.work : LEAD.other)}</span><span class="clause"${S.work ? "" : " hidden"} data-shown="${S.work}"> ${tokensHTML("for")} ${slotHTML("skills")}${tokensHTML(", as")} ${slotHTML("scope")}${tokensHTML(", for")} ${slotHTML("duration")}</span>${tokensHTML(".")}`,
+      `${tokensHTML("Hi Matthieu, I’m thinking of you for")} ${slotHTML("skills")}${tokensHTML(", as")} ${slotHTML("scope")}${tokensHTML(", for")} ${slotHTML("duration")}${tokensHTML(".")}`,
     );
-    subject.innerHTML = tokensHTML(S.work ? SUBJECT.work : SUBJECT.other);
+    subject.innerHTML = tokensHTML("Thinking of you");
   }
 
   function refresh(s: Slot) {
@@ -343,64 +395,12 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     morphWords(el, v || PLACEHOLDER[s]);
   }
 
-  /** Show or hide the work clause: its words grow in one after the other, or all close at once. */
-  function setClause(show: boolean) {
-    const clause = live(".clause");
-    if (!clause || (clause.dataset.shown === "true") === show) return;
-    clause.dataset.shown = String(show);
-    clauseAnims.forEach((a) => a.cancel());
-    clauseAnims = [];
-    clause.hidden = false;
-
-    const sw = spaceWidth(text);
-    const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-    const nodes: Text[] = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-    const toks = [...clause.querySelectorAll<HTMLElement>(".tok")];
-    const d = wave(60, toks.length, 22, 0.9, 5);
-
-    toks.forEach((t, i) => {
-      const prev = nodes[nodes.indexOf(t.firstChild as Text) - 1];
-      const eats = prev && /^\s+$/.test(prev.data);
-      const w = t.getBoundingClientRect().width;
-      const shut = { maxWidth: "0px", opacity: 0, filter: "blur(4px)", marginLeft: eats ? `${-sw}px` : "0px" };
-      const open = { maxWidth: `${w}px`, opacity: 1, filter: "blur(0px)", marginLeft: "0px" };
-      t.classList.add("moving");
-      clauseAnims.push(
-        show
-          ? fx(t, [shut, open], { duration: 420, delay: d[i], fill: "backwards" })
-          : fx(t, [open, shut], { duration: 280, fill: "forwards" }),
-      );
-    });
-    const mine = clauseAnims;
-    Promise.all(mine.map((a) => a.finished))
-      .then(() => {
-        if (mine !== clauseAnims) return;
-        toks.forEach((t) => t.classList.remove("moving"));
-        if (!show) clause.hidden = true;
-        mine.forEach((a) => a.cancel());
-        clauseAnims = [];
-      })
-      .catch(() => {});
-  }
-
-  function setWork(work: boolean) {
-    if (S.work === work) return;
-    S.work = work;
-    open(null);
-    morphWords(live(".lead"), work ? LEAD.work : LEAD.other);
-    morphWords(subject, work ? SUBJECT.work : SUBJECT.other);
-    setClause(work);
-    setActions();
-    if (work) timer = window.setTimeout(() => open(firstEmpty()), 520);
-  }
-
   function setActions() {
     swapBlock(actions, [
       h(
-        `<div class="hl-row"><button type="button" class="btn-primary" data-send>Send by email</button><button type="button" class="btn-ghost" data-copy>Copy text</button><span class="hl-spacer"></span><button type="button" class="btn-ghost hl-switch" data-work="${!S.work}">${S.work ? "Not about work?" : "It’s about work"}</button></div>`,
+        `<div class="hl-row"><button type="button" class="btn-primary" data-send>Send by email</button><button type="button" class="btn-ghost" data-copy>Copy text</button></div>`,
       ),
-      h(`<p class="hl-note" data-unit>${S.work ? "Fill in what you know, skip the rest. Nothing is required." : "Say whatever you like in the email."}</p>`),
+      h(`<p class="hl-note" data-unit>Fill in what you know, skip the rest. Nothing is required.</p>`),
     ]);
   }
 
@@ -423,7 +423,6 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   }
 
   const nextEmpty = (from: Slot): Slot | null => ORDER.slice(ORDER.indexOf(from) + 1).find((s) => !value(s)) || null;
-  const firstEmpty = (): Slot | null => ORDER.find((s) => !value(s)) || null;
 
   function open(s: Slot | null) {
     clearTimeout(timer);
@@ -473,7 +472,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     group.querySelectorAll(".tag").forEach((t) => t.setAttribute("aria-checked", String(next && t === btn)));
     refresh(s);
     // Let the blank settle before moving on.
-    if (next) timer = window.setTimeout(() => open(nextEmpty(s)), 420);
+    if (next) timer = window.setTimeout(() => open(nextEmpty(s)), 340);
   }
 
   /* send */
@@ -497,23 +496,30 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
 
   async function copy(btn: HTMLElement) {
     const { subject: subj, body } = email();
-    const label = btn.textContent || "Copy text";
+    // Remember the real label once, so a second click doesn't adopt "Copied" as the label.
+    btn.dataset.label ??= btn.textContent || "Copy text";
+    // Keep the width so the feedback doesn't push its neighbours around.
+    if (!btn.style.minWidth) btn.style.minWidth = `${btn.getBoundingClientRect().width}px`;
+    btn.style.textAlign = "left";
     let msg = "Copied";
     try {
       await navigator.clipboard.writeText(`To: ${EMAIL}\nSubject: ${subj}\n\n${body}`);
     } catch {
       msg = "Copy failed";
     }
+    clearTimeout(Number(btn.dataset.timer));
     btn.textContent = msg;
-    blurIn(btn, 0, 300, 0);
-    setTimeout(() => {
-      btn.textContent = label;
-      blurIn(btn, 0, 300, 0);
-    }, 1600);
+    blurIn(btn, 0, 240, 0);
+    btn.dataset.timer = String(
+      window.setTimeout(() => {
+        btn.textContent = btn.dataset.label!;
+        blurIn(btn, 0, 240, 0);
+      }, 1600),
+    );
   }
 
   function restart() {
-    Object.assign(S, { work: true, skills: [], scope: "", duration: "" });
+    Object.assign(S, { skills: [], scope: "", duration: "" });
     done = false;
     active = null;
     compose();
@@ -530,8 +536,6 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     const tag = t.closest<HTMLButtonElement>(".tag");
     if (tag) return pick(tag.dataset.id!, tag);
     if (t.closest("[data-move]")) return open(active ? nextEmpty(active) : null);
-    const sw = t.closest<HTMLElement>("[data-work]");
-    if (sw) return setWork(sw.dataset.work === "true");
     if (t.closest("[data-send]")) return send();
     if (t.closest("[data-copy]")) return void copy(t.closest<HTMLElement>("[data-copy]")!);
     if (t.closest("[data-restart]")) return restart();
@@ -540,6 +544,9 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
 
   const onKey = (e: KeyboardEvent) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // In an overlay that's fading out, keys belong to the page again.
+    const dialog = root.closest("dialog");
+    if (dialog && !dialog.matches(":modal")) return;
     const target = e.target as HTMLElement;
     if ((e.key === "Enter" || e.key === " ") && target.matches("[data-slot]")) {
       e.preventDefault();
