@@ -154,6 +154,7 @@ const schema = [
     <span class="status-dot" aria-hidden="true"></span>
     <span>Not available for new roles right now</span>
     <span class="status-sep" aria-hidden="true">·</span>
+    <span class="status-break" aria-hidden="true"></span>
     <a class="need" href="mailto:matthieu.caron.pro@gmail.com" data-need aria-haspopup="dialog">
       Need me anyway?
       <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
@@ -359,23 +360,19 @@ const schema = [
     opacity: 0.6;
   }
 
-  /* On narrow screens the link takes its own line, so the dot would dangle. */
-  @media (max-width: 520px) {
-    .status-sep {
-      display: none;
-    }
-    .need {
-      flex-basis: 100%;
-    }
+  /* On narrow screens the link takes its own line, so the dot would dangle. A zero-height
+     break does the wrapping: the link itself keeps its natural width (and focus ring). */
+  .status-break {
+    display: none;
   }
-
-  /* On narrow screens the link takes its own line, so the dot would dangle. */
   @media (max-width: 520px) {
     .status-sep {
       display: none;
     }
-    .need {
+    .status-break {
+      display: block;
       flex-basis: 100%;
+      height: 0;
     }
   }
 

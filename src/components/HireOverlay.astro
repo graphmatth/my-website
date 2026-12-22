@@ -224,6 +224,8 @@ import HireLetter from "./HireLetter.astro";
         if (!closing) return;
         closing = false;
         dialog.close();
+        // close() hands focus back to the link; after a tap that would leave a focus ring on it.
+        if (openedByPointer) (document.activeElement as HTMLElement | null)?.blur();
         dialog.style.pointerEvents = "";
         mounted?.destroy();
         mounted = null;
@@ -234,10 +236,12 @@ import HireLetter from "./HireLetter.astro";
       .catch(() => {});
   }
 
+  let openedByPointer = false;
   document.addEventListener("click", (e) => {
     const trigger = (e.target as HTMLElement).closest<HTMLElement>("[data-need]");
     if (!trigger || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
+    openedByPointer = e.detail > 0;
     openOverlay(trigger);
   });
   dialog.addEventListener("cancel", (e) => {
