@@ -62,6 +62,7 @@ table {
   );
   --border-color-card: rgba(0, 0, 0, 0.08);
 
+  color-scheme: light;
   transition: background-color 0.1s;
 
   /* Typo */
@@ -72,6 +73,7 @@ table {
 }
 
 html.dark {
+  color-scheme: dark;
   color: #fff;
   --background: var(--black);
   --background-card: #3a3a3a;

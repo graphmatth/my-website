@@ -2,6 +2,7 @@
 import "../assets/style.css";
 import Nav from "../components/Nav.astro";
 import Footer from "../components/Footer.astro";
+import ThemeInit from "../components/ThemeInit.astro";
 import { SITE, personSchema, websiteSchema } from "../seo";
 
 interface Props {
@@ -43,6 +44,7 @@ const jsonLd = {
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ThemeInit />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preload" href="/fonts/DMSans.woff2" as="font" type="font/woff2" crossorigin />
 

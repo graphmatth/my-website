@@ -1,0 +1,12 @@
+---
+// Applies the saved theme before the first paint so dark mode never flashes white.
+// Blocking on purpose: keep it at the top of <head>.
+---
+<script is:inline>
+  (() => {
+    let t = null;
+    try { t = localStorage.getItem("theme"); } catch {}
+    const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", dark);
+  })();
+</script>
