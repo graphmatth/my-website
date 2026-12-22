@@ -333,7 +333,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   const picker = root.querySelector<HTMLElement>(".hl-picker")!;
   const actions = root.querySelector<HTMLElement>(".hl-actions")!;
 
-  const S = { skills: [] as string[], scope: "", duration: "" };
+  const S = { skills: [] as string[], scope: "", duration: "", subject: "" };
   let active: Slot | null = null;
   let timer = 0;
   let done = false;
@@ -366,9 +366,27 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
       "",
       "Sent from matthieucaron.fr",
     ];
+    return { subject: subjectText(), body: lines.join("\n") };
+  }
+
+  /* subject: follows the scope until the visitor writes their own */
+
+  const autoSubject = () => {
     const scope = find(SCOPES, S.scope);
-    const subj = `Thinking of you${scope && scope.id !== UNSURE ? `: ${scope.label.toLowerCase()}` : ""}`;
-    return { subject: subj, body: lines.join("\n") };
+    return `Thinking of you${scope && scope.id !== UNSURE ? `: ${scope.label.toLowerCase()}` : ""}`;
+  };
+  const subjectText = () => S.subject || autoSubject();
+  const editing = () => document.activeElement === subject;
+
+  function syncSubject() {
+    subject.dataset.placeholder = autoSubject();
+    if (!editing() && !S.subject) morphWords(subject, autoSubject());
+  }
+
+  function commitSubject(keep: boolean) {
+    const typed = (subject.textContent || "").replace(/\s+/g, " ").trim().slice(0, 90);
+    if (keep) S.subject = typed && typed !== autoSubject() ? typed : "";
+    subject.innerHTML = tokensHTML(subjectText());
   }
 
   /* compose */
@@ -381,7 +399,8 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
       text,
       `${tokensHTML("Hi Matthieu, I’m thinking of you for")} ${slotHTML("skills")}${tokensHTML(", as")} ${slotHTML("scope")}${tokensHTML(", for")} ${slotHTML("duration")}${tokensHTML(".")}`,
     );
-    subject.innerHTML = tokensHTML("Thinking of you");
+    subject.innerHTML = tokensHTML(subjectText());
+    subject.dataset.placeholder = autoSubject();
   }
 
   function refresh(s: Slot) {
@@ -390,6 +409,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     el.dataset.filled = String(!!v);
     el.setAttribute("aria-label", `${PICKER_LABEL[s][0]}: ${v || PLACEHOLDER[s]}`);
     morphWords(el, v || PLACEHOLDER[s]);
+    if (s === "scope") syncSubject();
   }
 
   function setActions() {
@@ -397,8 +417,34 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
       h(
         `<div class="hl-row"><button type="button" class="btn-primary" data-send>Send by email</button><button type="button" class="btn-ghost" data-copy>Copy text</button></div>`,
       ),
-      h(`<p class="hl-note" data-unit>Fill in what you know, skip the rest. Nothing is required.</p>`),
+      note("Fill in what you know, skip the rest. Nothing is required."),
     ]);
+  }
+
+  // The note is a text swap target, so its words always sit in a layer.
+  const note = (words: string, addr = false) =>
+    h(`<p class="hl-note" data-unit><span class="layer">${tokensHTML(words)}${addr ? ` ${ADDR}` : ""}</span></p>`);
+  const ADDR = `<button type="button" class="hl-addr" data-copy-addr aria-label="Copy the address ${EMAIL}"><span class="tok">${EMAIL}</span></button>`;
+
+  /** Once the text is on the clipboard, say where it goes. */
+  function showAddress(ok: boolean) {
+    const el = actions.querySelector<HTMLElement>(":scope > .layer:not(.leaving) .hl-note");
+    const state = ok ? "copied" : "failed";
+    if (!el || el.dataset.state === state) return;
+    el.dataset.state = state;
+    swapText(el, `${tokensHTML(ok ? "Now paste it into an email to" : "Couldn’t copy. Write to")} ${ADDR}`);
+  }
+
+  async function copyAddress(btn: HTMLElement) {
+    let msg = "Address copied";
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+    } catch {
+      msg = "Select it to copy";
+    }
+    clearTimeout(Number(btn.dataset.timer));
+    morphWords(btn, msg);
+    btn.dataset.timer = String(window.setTimeout(() => morphWords(btn, EMAIL), 1600));
   }
 
   /* picker */
@@ -486,8 +532,9 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     swapText(text, tokensHTML("Draft ready. It’s in your mail app: add a few words and hit send."));
     swapBlock(actions, [
       h(
-        `<div class="hl-row"><button type="button" class="btn-ghost" data-copy>Nothing opened? Copy the text</button><button type="button" class="btn-ghost" data-restart>Start over</button>${opts.onClose ? `<button type="button" class="btn-ghost" data-close>Close</button>` : ""}</div>`,
+        `<div class="hl-row"><button type="button" class="btn-ghost" data-copy>Copy text</button><button type="button" class="btn-ghost" data-restart>Start over</button>${opts.onClose ? `<button type="button" class="btn-ghost" data-close>Close</button>` : ""}</div>`,
       ),
+      note("Nothing opened? Copy the text and email it to", true),
     ]);
   }
 
@@ -504,6 +551,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     } catch {
       msg = "Copy failed";
     }
+    showAddress(msg === "Copied");
     clearTimeout(Number(btn.dataset.timer));
     btn.textContent = msg;
     blurIn(btn, 0, 240, 0);
@@ -516,7 +564,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   }
 
   function restart() {
-    Object.assign(S, { skills: [], scope: "", duration: "" });
+    Object.assign(S, { skills: [], scope: "", duration: "", subject: "" });
     done = false;
     active = null;
     compose();
@@ -535,6 +583,12 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     if (t.closest("[data-move]")) return open(active ? nextEmpty(active) : null);
     if (t.closest("[data-send]")) return send();
     if (t.closest("[data-copy]")) return void copy(t.closest<HTMLElement>("[data-copy]")!);
+    if (t.closest("[data-copy-addr]")) return void copyAddress(t.closest<HTMLElement>("[data-copy-addr]")!);
+    if (t.closest("[data-edit-subject]")) {
+      // The pencil means "rewrite it": select the whole subject.
+      subject.focus();
+      getSelection()?.selectAllChildren(subject);
+    }
     if (t.closest("[data-restart]")) return restart();
     if (t.closest("[data-close]")) return opts.onClose?.();
   };
@@ -545,6 +599,16 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     const dialog = root.closest("dialog");
     if (dialog && !dialog.matches(":modal")) return;
     const target = e.target as HTMLElement;
+    // Typing a subject: keys are text, except Enter (done) and Escape (undo, keep the overlay).
+    if (target === subject) {
+      if (e.key === "Enter" || e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.key === "Escape") commitSubject(false);
+        subject.blur();
+      }
+      return;
+    }
     if ((e.key === "Enter" || e.key === " ") && target.matches("[data-slot]")) {
       e.preventDefault();
       target.click();
@@ -570,6 +634,17 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     }
   };
 
+  const onSubjectBlur = () => commitSubject(true);
+  // Older engines without plaintext-only: keep pasted text plain.
+  const onSubjectPaste = (e: ClipboardEvent) => {
+    e.preventDefault();
+    document.execCommand("insertText", false, (e.clipboardData?.getData("text/plain") || "").replace(/\s+/g, " "));
+  };
+  subject.contentEditable = "plaintext-only";
+  if (subject.contentEditable !== "plaintext-only") subject.contentEditable = "true";
+  subject.addEventListener("blur", onSubjectBlur);
+  subject.addEventListener("paste", onSubjectPaste);
+
   root.addEventListener("click", onClick);
   document.addEventListener("keydown", onKey, true);
 
@@ -582,6 +657,8 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
       clearTimeout(timer);
       root.removeEventListener("click", onClick);
       document.removeEventListener("keydown", onKey, true);
+      subject.removeEventListener("blur", onSubjectBlur);
+      subject.removeEventListener("paste", onSubjectPaste);
       root.getAnimations({ subtree: true }).forEach((a) => a.cancel());
       [text, subject, picker, actions].forEach((el) => el.replaceChildren());
     },
