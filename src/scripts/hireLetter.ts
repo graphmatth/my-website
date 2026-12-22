@@ -2,7 +2,7 @@
   "Need me anyway?" letter: a draft email with three optional blanks.
   Every change is a text transition: words resolve in place, and words that are
   added or removed open or close their own space so the sentence keeps flowing.
-  Nothing is required: each blank has "Not sure" and can be skipped, and the
+  Nothing is required: each blank has "Not sure yet" and can be skipped, and the
   email can be sent at any time.
 */
 
@@ -13,29 +13,27 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 type Opt = { id: string; label: string; phrase: string };
 const UNSURE = "unsure";
 const SKILLS: Opt[] = [
+  { id: "growth", label: "Growth engineering", phrase: "growth engineering" },
   { id: "funnels", label: "Funnels", phrase: "funnels" },
-  { id: "payments", label: "Payments", phrase: "payments" },
-  { id: "subscriptions", label: "Subscriptions", phrase: "subscriptions" },
-  { id: "tracking", label: "Tracking", phrase: "tracking" },
-  { id: "ab", label: "A/B tests", phrase: "A/B tests" },
+  { id: "payments", label: "Payments & subscriptions", phrase: "payments & subscriptions" },
+  { id: "ab", label: "A/B tests & tracking", phrase: "A/B tests & tracking" },
   { id: "webtoapp", label: "Web-to-app", phrase: "web-to-app" },
-  { id: "nextjs", label: "Next.js", phrase: "Next.js" },
   { id: "frontend", label: "Frontend", phrase: "frontend" },
   { id: "ds", label: "Design systems", phrase: "design systems" },
-  { id: UNSURE, label: "Not sure", phrase: "whatever fits" },
+  { id: UNSURE, label: "Not sure yet", phrase: "something, not sure what yet" },
 ];
 const SCOPES: Opt[] = [
   { id: "fulltime", label: "Full-time role", phrase: "a full-time role" },
   { id: "freelance", label: "Freelance mission", phrase: "a freelance mission" },
   { id: "audit", label: "Audit", phrase: "an audit" },
-  { id: UNSURE, label: "Not sure", phrase: "whatever makes sense" },
+  { id: UNSURE, label: "Not sure yet", phrase: "a role or a mission" },
 ];
 const DURATIONS: Opt[] = [
   { id: "weeks", label: "A few weeks", phrase: "a few weeks" },
   { id: "1-3", label: "1–3 months", phrase: "1–3 months" },
   { id: "3-6", label: "3–6 months", phrase: "3–6 months" },
   { id: "long", label: "Long term", phrase: "the long term" },
-  { id: UNSURE, label: "Not sure", phrase: "however long it takes" },
+  { id: UNSURE, label: "Not sure yet", phrase: "a timeline to define together" },
 ];
 
 type Slot = "skills" | "scope" | "duration";
@@ -415,8 +413,8 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
       .map((o) => {
         const cls = `tag${o.id === UNSURE ? " tag-unsure" : ""}`;
         return multi
-          ? `<button type="button" class="${cls}" data-id="${o.id}" aria-pressed="${isOn(o.id)}">${ICON}<span>${o.label}</span></button>`
-          : `<button type="button" class="${cls}" data-id="${o.id}" role="radio" aria-checked="${isOn(o.id)}"><span>${o.label}</span></button>`;
+          ? `<button type="button" class="${cls}" data-id="${o.id}" aria-pressed="${isOn(o.id)}">${ICON}<span>${esc(o.label)}</span></button>`
+          : `<button type="button" class="${cls}" data-id="${o.id}" role="radio" aria-checked="${isOn(o.id)}"><span>${esc(o.label)}</span></button>`;
       })
       .join("");
     return g;
