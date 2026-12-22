@@ -20,31 +20,23 @@ interface Project {
 }
 
 const selected: Project[] = [
+  // Two concrete Luni projects. Measured outcomes go in `outcome` once the figures are in.
   {
-    title: "Subscription platform",
-    outcome: "Web-to-app, after purchase",
+    title: "Subscriptions & payments backend",
+    outcome: "From payment to app access",
     confidential: true,
     description:
-      "Keeps web subscriptions in sync across every app: access after purchase, deep links into the right app, lifecycle emails, and an internal dashboard.",
-    tags: ["Web-to-app", "Deep links", "Entitlements", "Lifecycle email"],
+      "The service behind every web purchase: Stripe and PayPal payment routes, subscriptions and entitlements, user management, and server-side tracking, so each payment unlocks the right app.",
+    tags: ["Subscriptions", "Entitlements", "Stripe", "PayPal", "Server-side tracking"],
     note: "Case study coming soon",
   },
   {
-    title: "Payments & billing",
-    outcome: "Multi-provider checkout",
+    title: "Acquisition funnels",
+    outcome: "From ad click to app",
     confidential: true,
     description:
-      "Stripe, Paddle and PayPal orchestrated with Primer, plus everything after the payment: activation, fraud handling and a customer portal.",
-    tags: ["Stripe", "Paddle", "Primer", "Customer portal"],
-    note: "Case study coming soon",
-  },
-  {
-    title: "Funnel tracking & attribution",
-    outcome: "Web to app, measured",
-    confidential: true,
-    description:
-      "Every step from ad click to paying user, measured: events and A/B tests in Amplitude, Meta Pixel and server-side CAPI, AppsFlyer attribution into the app.",
-    tags: ["Amplitude", "A/B testing", "Conversions API", "AppsFlyer"],
+      "Web funnels that take people from an ad to the app: hand-coded with the growth team, then launched from an internal funnel builder. Tracked end to end and tested through App Clips before release.",
+    tags: ["Funnels", "A/B testing", "Amplitude", "AppsFlyer", "App Clips"],
     note: "Case study coming soon",
   },
   {
