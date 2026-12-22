@@ -15,7 +15,14 @@ const worksCollection = defineCollection({
       /** Shown only when known. */
       year: z.string().optional(),
       /** A measured result, shown with the facts when there is one. */
-      outcome: z.object({ value: z.string(), label: z.string() }).optional(),
+      outcome: z
+        .object({
+          value: z.string(),
+          label: z.string(),
+          /** Draws a rising-trend icon next to the value. */
+          trend: z.literal("up").optional(),
+        })
+        .optional(),
       /** Raster image used for social previews (SVG is not supported there). */
       cover: image().optional(),
       coverAlt: z.string().optional(),

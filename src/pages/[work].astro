@@ -107,7 +107,17 @@ const schema = [
         outcome && (
           <div class="facts-outcome">
             <dt>{outcome.label}</dt>
-            <dd>{outcome.value}</dd>
+            <dd>
+              {outcome.value}
+              {
+                outcome.trend === "up" && (
+                  <svg class="trend" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 17l6-6 4 4 8-8" />
+                    <path d="M15 7h6v6" />
+                  </svg>
+                )
+              }
+            </dd>
           </div>
         )
       }
@@ -324,6 +334,21 @@ const schema = [
   }
   .facts .facts-outcome dt {
     font-size: 15px;
+  }
+  .facts-outcome dd {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+  }
+  /* px, not em: the global reset gives every element its own font size. */
+  .trend {
+    width: clamp(22px, 3vw, 28px);
+    height: clamp(22px, 3vw, 28px);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   /* The MDX body: sections spaced evenly, media in between. */
