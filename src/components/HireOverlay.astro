@@ -8,11 +8,13 @@ import HireLetter from "./HireLetter.astro";
 ---
 
 <dialog class="hire-overlay" aria-label="Write to Matthieu">
-  <div class="ov-inner">
-    <div class="ov-top">
-      <button type="button" class="ov-close" data-ov-close>Close <kbd>esc</kbd></button>
+  <div class="ov-scroll">
+    <div class="ov-inner">
+      <div class="ov-top">
+        <button type="button" class="ov-close" data-ov-close data-cursor-pad="6">Close <kbd>esc</kbd></button>
+      </div>
+      <HireLetter />
     </div>
-    <HireLetter />
   </div>
 </dialog>
 
@@ -33,10 +35,43 @@ import HireLetter from "./HireLetter.astro";
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     color: var(--text-color);
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    /* The dialog itself doesn't scroll: it holds the drawn cursor's layer, which has to stay put. */
+    overflow: hidden;
     /* While closing it's no longer modal, so it needs its own layer. */
     z-index: 100;
+    /* cursor-craft tokens: the cursor is drawn in the text colour. */
+    --cc-ink: rgb(var(--fg-color));
+    --cc-dot: 0.3;
+    --cc-hover: 0.08;
+    --cc-press: 0.13;
+    --cc-beam: 0.8;
+  }
+  html.dark .hire-overlay {
+    --cc-dot: 0.34;
+    --cc-hover: 0.11;
+    --cc-press: 0.16;
+    --cc-beam: 0.85;
+  }
+  .ov-scroll {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The system cursor goes only where the drawn one has taken over: inside the overlay, on a mouse
+     or trackpad, once the script runs (.cc-on), and never in a field or [data-cursor=system]. */
+  @media (hover: hover) and (pointer: fine) {
+    .hire-overlay.cc-on:not(.cc-system),
+    .hire-overlay.cc-on:not(.cc-system)
+      :not(:is(input, textarea, select, [contenteditable]:not([contenteditable="false"]), [data-cursor="system"], [data-cursor="system"] *)) {
+      cursor: none !important;
+    }
+  }
+  @media (hover: none), (pointer: coarse), (forced-colors: active) {
+    .hire-overlay .cc-layer {
+      display: none !important;
+    }
   }
   .hire-overlay::backdrop {
     background: transparent;
@@ -52,6 +87,7 @@ import HireLetter from "./HireLetter.astro";
     margin-bottom: 12vh;
   }
   .ov-close {
+    border-radius: 999px;
     font: inherit;
     font-size: 14px;
     color: rgba(var(--fg-color), 0.5);
@@ -88,6 +124,7 @@ import HireLetter from "./HireLetter.astro";
 
 <script>
   import { mountLetter } from "../scripts/hireLetter";
+  import { cursor, type CursorController } from "../lib/cursor-craft.js";
 
   const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
   const dialog = document.querySelector<HTMLDialogElement>(".hire-overlay")!;
@@ -96,6 +133,42 @@ import HireLetter from "./HireLetter.astro";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const ms = (n: number) => (reduced.matches ? Math.min(n, 160) : n);
   let mounted: { destroy(): void } | null = null;
+
+  /* The drawn cursor (cursor-craft) runs inside the overlay only, while it's open: a dot that
+     becomes each button's highlight and the subject's edit affordance. A no-op on touch. */
+  let pointer: [number, number] | null = null;
+  window.addEventListener("pointermove", (e) => e.pointerType === "mouse" && (pointer = [e.clientX, e.clientY]), { passive: true });
+  window.addEventListener("pointerdown", (e) => e.pointerType === "mouse" && (pointer = [e.clientX, e.clientY]), { passive: true });
+  let cc: CursorController | null = null;
+  let rafRefresh = 0;
+  // The letter swaps its buttons all the time, and the subject turns into a field in edit mode:
+  // forget cached rects and hit-test again under the still pointer, so the cursor matches at once.
+  const recheck = () => {
+    if (rafRefresh) return;
+    rafRefresh = requestAnimationFrame(() => {
+      rafRefresh = 0;
+      cc?.refresh();
+      if (pointer) cc?.move(...pointer);
+    });
+  };
+  const watcher = new MutationObserver(recheck);
+  // Blocks also glide in height and words grow in width without any DOM change: track sizes too.
+  const sizes = new ResizeObserver(recheck);
+  function startCursor() {
+    if (cc) return;
+    cc = cursor({ root: dialog, container: dialog });
+    if (!cc.active) return void (cc = null);
+    watcher.observe(dialog, { childList: true, subtree: true, characterData: true, attributeFilter: ["contenteditable"] });
+    dialog.querySelectorAll(".ov-inner, .hl-subject-edit, .hl-text, .hl-picker, .hl-actions").forEach((el) => sizes.observe(el));
+    // Opened with a click: draw the cursor where the pointer already is, not on its next move.
+    if (pointer) cc.move(...pointer);
+  }
+  function stopCursor() {
+    watcher.disconnect();
+    sizes.disconnect();
+    cc?.destroy();
+    cc = null;
+  }
   let closing = false;
   let opener: HTMLElement | null = null;
 
@@ -117,6 +190,7 @@ import HireLetter from "./HireLetter.astro";
     dialog.style.pointerEvents = "";
     if (dialog.open && !dialog.matches(":modal")) dialog.close();
     if (!dialog.open) dialog.showModal();
+    startCursor();
     dialog.animate([{ opacity: dialogFrom }, { opacity: 1 }], { duration: ms(220), easing: EASE });
     if (reopening) {
       // Changed their mind mid-close: bring the same letter back, answers included.
@@ -139,6 +213,8 @@ import HireLetter from "./HireLetter.astro";
     dialog.close();
     dialog.show();
     dialog.style.pointerEvents = "none";
+    // The page is clickable again, so its own cursor comes back right away.
+    stopCursor();
     opener?.focus({ preventScroll: true });
     // Quicker than the entrance, and everything leaves at once.
     inner.animate([innerFrom, { opacity: 0, filter: "blur(6px)" }], { duration: ms(160), easing: EASE, fill: "forwards" });

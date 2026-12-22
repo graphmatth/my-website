@@ -6,13 +6,15 @@
   <p class="hl-meta">
     <span>To Matthieu Caron</span>
     <span class="hl-subject-row"
-      >Subject: <span class="hl-subject" role="textbox" aria-label="Subject" spellcheck="false"></span><button
-        type="button"
-        class="hl-edit"
-        data-edit-subject
-        tabindex="-1"
-        aria-hidden="true"
-        ><svg viewBox="0 0 16 16"><path d="M10.5 3.2l2.3 2.3M3 13l.6-2.9 7.6-7.6a1.1 1.1 0 0 1 1.6 0l.7.7a1.1 1.1 0 0 1 0 1.6l-7.6 7.6z"></path></svg></button
+      >Subject: <span class="hl-subject-edit" data-cursor="" data-cursor-pad="5"
+        ><span class="hl-subject" role="button" tabindex="0" spellcheck="false"></span><button
+          type="button"
+          class="hl-edit"
+          data-edit-subject
+          tabindex="-1"
+          aria-hidden="true"
+          ><svg viewBox="0 0 16 16"><path d="M10.5 3.2l2.3 2.3M3 13l.6-2.9 7.6-7.6a1.1 1.1 0 0 1 1.6 0l.7.7a1.1 1.1 0 0 1 0 1.6l-7.6 7.6z"></path></svg></button
+        ></span
       ></span
     >
   </p>
@@ -113,7 +115,16 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .hl-subject-row:focus-within .hl-edit {
+  /* Subject and pencil are one control (the drawn cursor's highlight covers both). */
+  .hl-subject-edit {
+    display: inline-flex;
+    align-items: baseline;
+    border-radius: 6px;
+    /* Room for the highlight's padding, so it doesn't touch "Subject:". */
+    margin-left: 4px;
+  }
+  /* Hidden only in edit mode (not when the pencil is pressed). */
+  .hl-subject[contenteditable] ~ .hl-edit {
     opacity: 0;
     pointer-events: none;
   }
@@ -122,7 +133,7 @@
       opacity: 0;
       transform: translateX(-3px) scale(0.95);
     }
-    .hl-subject-row:hover:not(:focus-within) .hl-edit {
+    .hl-subject-row:hover .hl-subject:not([contenteditable]) ~ .hl-edit {
       opacity: 1;
       transform: none;
     }
@@ -138,6 +149,21 @@
     .hl .hl-edit {
       transform: none !important;
     }
+  }
+  /* With the overlay's drawn cursor (cursor-craft adds .cc-on), its highlight is the hover: the
+     tint steps aside and the pencil rides the highlight's own spring through --cc-p. !important
+     beats the plain-CSS hover above, which stays for when the drawn cursor isn't running. */
+  .cc-on .hl-subject:hover:not(:focus) {
+    background-color: transparent;
+    box-shadow: 0 0 0 4px transparent;
+  }
+  .cc-on .hl-subject-edit > .hl-edit {
+    opacity: var(--cc-p, 0) !important;
+    transform: translateX(calc((1 - var(--cc-p, 0)) * -3px)) !important;
+    transition: color 150ms ease;
+  }
+  .cc-on .hl-subject[contenteditable] ~ .hl-edit {
+    opacity: 0 !important;
   }
 
   /* The letter */
@@ -345,6 +371,7 @@
   }
   /* The address shows once the text is copied; a click copies it too. */
   .hl .hl-addr {
+    border-radius: 4px;
     font: inherit;
     color: var(--text-color);
     cursor: copy;
@@ -380,6 +407,8 @@
     transform: scale(0.97);
   }
   .hl .btn-ghost {
+    /* Shapes the drawn cursor's highlight (and the focus ring) as a pill. */
+    border-radius: 999px;
     font-size: 15px;
     color: var(--muted);
     transition:

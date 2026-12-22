@@ -376,17 +376,68 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     return `Thinking of you${scope && scope.id !== UNSURE ? `: ${scope.label.toLowerCase()}` : ""}`;
   };
   const subjectText = () => S.subject || autoSubject();
-  const editing = () => document.activeElement === subject;
+  // Edit mode: the subject is a button-like line of text until asked, then a field. At rest the
+  // overlay's drawn cursor highlights it with its pencil as one control; while editing, the
+  // system I-beam takes over (cursor-craft gives fields back to the system cursor).
+  const editing = () => subject.isContentEditable;
+  const editBox = subject.parentElement!;
+  const restLabel = () => subject.setAttribute("aria-label", `Subject: ${subjectText()}. Edit`);
+
+  function caretAt(x: number, y: number) {
+    const d = document as Document & {
+      caretRangeFromPoint?: (x: number, y: number) => Range | null;
+      caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null;
+    };
+    // The standard one first; caretRangeFromPoint for Safari.
+    const p = d.caretPositionFromPoint?.(x, y);
+    let r: Range | null = null;
+    if (p) {
+      r = document.createRange();
+      r.setStart(p.offsetNode, p.offset);
+    } else r = d.caretRangeFromPoint?.(x, y) || null;
+    return r && subject.contains(r.startContainer) ? r : null;
+  }
+
+  /** Open edit mode: the caret where the click was, or the whole subject selected to rewrite it. */
+  function enterEdit(at?: { x: number; y: number }) {
+    if (editing()) return;
+    subject.contentEditable = "plaintext-only";
+    if (subject.contentEditable !== "plaintext-only") subject.contentEditable = "true";
+    subject.setAttribute("role", "textbox");
+    subject.setAttribute("aria-label", "Subject");
+    editBox.dataset.cursor = "system";
+    subject.focus({ preventScroll: true });
+    const sel = getSelection();
+    const r = at && caretAt(at.x, at.y);
+    if (sel && r) {
+      r.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(r);
+    } else sel?.selectAllChildren(subject);
+  }
+
+  function exitEdit() {
+    subject.removeAttribute("contenteditable");
+    subject.setAttribute("role", "button");
+    editBox.dataset.cursor = "";
+    restLabel();
+  }
 
   function syncSubject() {
     subject.dataset.placeholder = autoSubject();
-    if (!editing() && !S.subject) morphWords(subject, autoSubject());
+    if (!editing() && !S.subject) {
+      morphWords(subject, autoSubject());
+      restLabel();
+    }
   }
 
   function commitSubject(keep: boolean) {
     const typed = (subject.textContent || "").replace(/\s+/g, " ").trim().slice(0, 90);
     if (keep) S.subject = typed && typed !== autoSubject() ? typed : "";
-    subject.innerHTML = tokensHTML(subjectText());
+    // Their own words go back exactly as typed (split on spaces only, punctuation stays put).
+    subject.innerHTML = S.subject
+      ? S.subject.split(" ").map((w) => `<span class="tok">${esc(w)}</span>`).join(" ")
+      : tokensHTML(autoSubject());
   }
 
   /* compose */
@@ -415,7 +466,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   function setActions() {
     swapBlock(actions, [
       h(
-        `<div class="hl-row"><button type="button" class="btn-primary" data-send>Send by email</button><button type="button" class="btn-ghost" data-copy>Copy text</button></div>`,
+        `<div class="hl-row"><button type="button" class="btn-primary" data-cursor-pad="3" data-send>Send by email</button><button type="button" class="btn-ghost" data-cursor-pad="6" data-copy>Copy text</button></div>`,
       ),
       note("Fill in what you know, skip the rest. Nothing is required."),
     ]);
@@ -424,7 +475,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   // The note is a text swap target, so its words always sit in a layer.
   const note = (words: string, addr = false) =>
     h(`<p class="hl-note" data-unit><span class="layer">${tokensHTML(words)}${addr ? ` ${ADDR}` : ""}</span></p>`);
-  const ADDR = `<button type="button" class="hl-addr" data-copy-addr aria-label="Copy the address ${EMAIL}"><span class="tok">${EMAIL}</span></button>`;
+  const ADDR = `<button type="button" class="hl-addr" data-cursor-pad="4" data-copy-addr aria-label="Copy the address ${EMAIL}"><span class="tok">${EMAIL}</span></button>`;
 
   /** Once the text is on the clipboard, say where it goes. */
   function showAddress(ok: boolean) {
@@ -482,7 +533,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     const label = h(`<p class="hl-label" data-unit><span>${name}</span><span class="hl-help">${help}</span></p>`);
     const later = nextEmpty(s);
     const move = h(
-      `<div class="hl-row hl-row-tight"><button type="button" class="btn-ghost" data-move>${later ? (s === "skills" ? "Next" : "Skip") : "Done"} <kbd>↵</kbd></button></div>`,
+      `<div class="hl-row hl-row-tight"><button type="button" class="btn-ghost" data-cursor-pad="6" data-move>${later ? (s === "skills" ? "Next" : "Skip") : "Done"} <kbd>↵</kbd></button></div>`,
     );
     const g =
       s === "skills"
@@ -532,7 +583,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     swapText(text, tokensHTML("Draft ready. It’s in your mail app: add a few words and hit send."));
     swapBlock(actions, [
       h(
-        `<div class="hl-row"><button type="button" class="btn-ghost" data-copy>Copy text</button><button type="button" class="btn-ghost" data-restart>Start over</button>${opts.onClose ? `<button type="button" class="btn-ghost" data-close>Close</button>` : ""}</div>`,
+        `<div class="hl-row"><button type="button" class="btn-ghost" data-cursor-pad="6" data-copy>Copy text</button><button type="button" class="btn-ghost" data-cursor-pad="6" data-restart>Start over</button>${opts.onClose ? `<button type="button" class="btn-ghost" data-cursor-pad="6" data-close>Close</button>` : ""}</div>`,
       ),
       note("Nothing opened? Copy the text and email it to", true),
     ]);
@@ -584,10 +635,10 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     if (t.closest("[data-send]")) return send();
     if (t.closest("[data-copy]")) return void copy(t.closest<HTMLElement>("[data-copy]")!);
     if (t.closest("[data-copy-addr]")) return void copyAddress(t.closest<HTMLElement>("[data-copy-addr]")!);
-    if (t.closest("[data-edit-subject]")) {
-      // The pencil means "rewrite it": select the whole subject.
-      subject.focus();
-      getSelection()?.selectAllChildren(subject);
+    if (t.closest("[data-edit-subject]")) return enterEdit();
+    if (t.closest(".hl-subject") && !editing()) {
+      const m = e as MouseEvent;
+      return enterEdit(m.detail ? { x: m.clientX, y: m.clientY } : undefined);
     }
     if (t.closest("[data-restart]")) return restart();
     if (t.closest("[data-close]")) return opts.onClose?.();
@@ -601,6 +652,14 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     const target = e.target as HTMLElement;
     // Typing a subject: keys are text, except Enter (done) and Escape (undo, keep the overlay).
     if (target === subject) {
+      if (!editing()) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          enterEdit();
+        }
+        return;
+      }
       if (e.key === "Enter" || e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -634,18 +693,30 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     }
   };
 
-  const onSubjectBlur = () => commitSubject(true);
+  // The pencil means "rewrite it": edit mode on press, whole subject selected. Acting on
+  // pointerdown (default prevented) keeps focus off the button, so nothing fights the edit.
+  // Touch goes through click instead, where mobile browsers allow opening the keyboard.
+  const onPencil = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse" || e.button !== 0 || !(e.target as HTMLElement).closest("[data-edit-subject]")) return;
+    e.preventDefault();
+    enterEdit();
+  };
+  const onSubjectBlur = () => {
+    if (!editing()) return;
+    commitSubject(true);
+    exitEdit();
+  };
   // Older engines without plaintext-only: keep pasted text plain.
   const onSubjectPaste = (e: ClipboardEvent) => {
     e.preventDefault();
     document.execCommand("insertText", false, (e.clipboardData?.getData("text/plain") || "").replace(/\s+/g, " "));
   };
-  subject.contentEditable = "plaintext-only";
-  if (subject.contentEditable !== "plaintext-only") subject.contentEditable = "true";
   subject.addEventListener("blur", onSubjectBlur);
   subject.addEventListener("paste", onSubjectPaste);
+  exitEdit();
 
   root.addEventListener("click", onClick);
+  root.addEventListener("pointerdown", onPencil);
   document.addEventListener("keydown", onKey, true);
 
   compose();
@@ -656,6 +727,7 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
     destroy() {
       clearTimeout(timer);
       root.removeEventListener("click", onClick);
+      root.removeEventListener("pointerdown", onPencil);
       document.removeEventListener("keydown", onKey, true);
       subject.removeEventListener("blur", onSubjectBlur);
       subject.removeEventListener("paste", onSubjectPaste);
