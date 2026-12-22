@@ -2,12 +2,12 @@ export const SITE = {
   url: "https://matthieucaron.fr",
   name: "Matthieu Caron",
   // Name first, both roles in the title: what people search for, in the order they search it.
-  title: "Matthieu Caron – Product & Growth Engineer",
-  jobTitle: "Product & Growth Engineer",
+  title: "Matthieu Caron – Monetization & Growth Engineer",
+  jobTitle: "Monetization & Growth Engineer",
   description:
-    "Matthieu Caron is a product and growth engineer at Luni. He builds conversion funnels, payments and subscriptions, and the bridge from web to app.",
+    "Matthieu Caron, growth engineer at Luni. Backend for payments and subscriptions in consumer apps: Stripe, PayPal, entitlements, checkout.",
   image: "/og-image.jpg",
-  imageAlt: "Matthieu Caron – Product & Growth Engineer",
+  imageAlt: "Matthieu Caron – Monetization & Growth Engineer",
   twitter: "@graphmatth",
   sameAs: [
     "https://x.com/graphmatth",
@@ -42,7 +42,7 @@ export const personSchema = {
   jobTitle: SITE.jobTitle,
   description: SITE.description,
   hasOccupation: [
-    { "@type": "Occupation", name: "Product engineer" },
+    { "@type": "Occupation", name: "Monetization engineer" },
     { "@type": "Occupation", name: "Growth engineer" },
   ],
   url: `${SITE.url}/`,
@@ -50,10 +50,13 @@ export const personSchema = {
   sameAs: SITE.sameAs,
   worksFor: { "@type": "Organization", name: "Luni" },
   knowsAbout: [
-    "Product engineering",
+    "Monetization engineering",
+    "Payments and subscriptions",
+    "Stripe",
+    "PayPal",
+    "Entitlements",
     "Growth engineering",
     "Conversion funnels",
-    "Payments and subscriptions",
     "Deep linking",
     "Product analytics",
     "Frontend development",

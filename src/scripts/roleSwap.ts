@@ -1,5 +1,5 @@
 /*
-  Hero title: the first word swaps between "Growth" and "Product" every few seconds. The old
+  Hero title: the first word swaps between "Monetization" and "Growth" every few seconds. The old
   word lifts out, the new one rises in, and the slot glides to the new word's width so
   "engineer" stays right behind it. Off with reduced motion, paused while the tab is hidden.
 */
