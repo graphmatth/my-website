@@ -39,6 +39,7 @@ const updateToggleButtonsState = (currentTheme: Theme): void => {
   Object.entries(buttons).forEach(([theme, button]) => {
     if (button) {
       button.classList.toggle("active", theme === currentTheme);
+      button.setAttribute("aria-pressed", String(theme === currentTheme));
     }
   });
 };
