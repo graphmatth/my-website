@@ -1,5 +1,11 @@
 # Build on every pull request; build and deploy to the OVH web hosting on every push to main.
 # Setup (once): see "Deployment" in README.md for the secrets and variables this needs.
+#
+# The repository is public, so:
+# - pull requests (forks included) only build: they never see a secret and never deploy;
+# - the OVH credentials live in the "production" environment, which only main can use;
+# - the OVH server's SSH key is pinned, so the upload can't be sent to an impostor;
+# - actions are pinned to full commit SHAs (Dependabot keeps them current).
 name: Build and deploy
 
 on:
@@ -20,10 +26,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -35,7 +44,7 @@ jobs:
         env:
           ASTRO_TELEMETRY_DISABLED: 1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dist
           path: dist
@@ -47,11 +56,12 @@ jobs:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: production
       url: https://matthieucaron.fr
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: dist
           path: dist
@@ -59,10 +69,20 @@ jobs:
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
+      - name: Trust only the OVH server's key
+        env:
+          KNOWN_HOSTS: ${{ vars.OVH_SFTP_KNOWN_HOSTS }}
+        run: |
+          test -n "$KNOWN_HOSTS" || { echo "::error::Missing the OVH_SFTP_KNOWN_HOSTS variable (see README)"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
       - name: Upload to OVH over SFTP
         env:
           SFTP_HOST: ${{ secrets.OVH_SFTP_HOST }}
           SFTP_USER: ${{ secrets.OVH_SFTP_USER }}
+          # Read by lftp from the environment (--env-password), never on a command line.
           LFTP_PASSWORD: ${{ secrets.OVH_SFTP_PASSWORD }}
           REMOTE_DIR: ${{ vars.OVH_REMOTE_DIR || 'www' }}
           # Off by default: only remove files that are no longer in the build once you've
@@ -71,7 +91,8 @@ jobs:
         run: |
           test -n "$SFTP_HOST" -a -n "$SFTP_USER" -a -n "$LFTP_PASSWORD" || { echo "::error::Missing OVH_SFTP_* secrets"; exit 1; }
           lftp -c "
-            set sftp:auto-confirm yes
+            set sftp:auto-confirm no
+            set sftp:connect-program 'ssh -a -x -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts'
             set net:max-retries 3
             set net:timeout 30
             open --env-password -u \"$SFTP_USER\" \"sftp://$SFTP_HOST\"
@@ -84,7 +105,9 @@ jobs:
         run: |
           sleep 5
           curl -fsS "https://matthieucaron.fr/?deploy=${GITHUB_SHA}" -o home.html
-          grep -q "Product &amp; Growth Engineer" home.html || { echo "::error::Live home doesn't show the new title"; exit 1; }
+          # The live home must carry this build's title, whatever it is.
+          TITLE=$(grep -o '<title>[^<]*</title>' dist/index.html)
+          grep -qF "$TITLE" home.html || { echo "::error::Live home doesn't match this build ($TITLE)"; exit 1; }
           curl -fsS -o /dev/null "https://matthieucaron.fr/robots.txt"
           curl -fsS -o /dev/null "https://matthieucaron.fr/sitemap-index.xml"
           echo "Live site is up to date."
