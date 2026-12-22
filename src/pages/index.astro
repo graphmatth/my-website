@@ -3,6 +3,16 @@ import Layout from "../layouts/Layout.astro";
 import HireOverlay from "../components/HireOverlay.astro";
 import { getCollection } from "astro:content";
 import { SITE, ids, byWorksOrder } from "../seo";
+import Visuals from "../components/work/Visuals.astro";
+import type { Visual } from "../components/work/visual";
+
+import dsDatepicker from "../assets/design-system/ds-datepicker.svg";
+import gmWebsite from "../assets/goodmed-website/goodmed-website.png";
+import gmSlices from "../assets/goodmed-website/prismic-slice.svg";
+import mojoHome from "../assets/gomojo/home.jpg";
+import mojoKeep from "../assets/gomojo/keep-the-mojo.jpg";
+import qomonWire from "../assets/qomon/dashboard-wireframe.jpg";
+import qomonDash from "../assets/qomon/dashboard.jpg";
 
 const works = (await getCollection("works", ({ data }) => !data.draft)).sort(
   byWorksOrder,
@@ -17,7 +27,32 @@ interface Project {
   confidential?: boolean;
   href?: string;
   note?: string;
+  visuals?: Visual[];
 }
+
+// What each row shows once it's open: two cards at least, screenshots and recordings.
+const visuals: Record<string, Visual[]> = {
+  "design-system": [
+    { kind: "diagram", label: "The Modal compound component and its parts" },
+    { kind: "image", src: dsDatepicker, alt: "The date picker component" },
+  ],
+  "goodmed-application": [
+    { kind: "video", src: "/goodmed-app/goodmed-intro.mp4", label: "Goodmed onboarding, intro" },
+    { kind: "video", src: "/goodmed-app/goodmed-check.mp4", label: "Goodmed medication check" },
+  ],
+  "goodmed-website": [
+    { kind: "image", src: gmWebsite, alt: "The Goodmed homepage", fit: "frame" },
+    { kind: "image", src: gmSlices, alt: "A page assembled from Prismic slices", fit: "frame" },
+  ],
+  gomojo: [
+    { kind: "image", src: mojoHome, alt: "The Go Mojo homepage", fit: "frame" },
+    { kind: "image", src: mojoKeep, alt: "Keep the Mojo, one of the mini games", fit: "frame" },
+  ],
+  qomon: [
+    { kind: "image", src: qomonWire, alt: "Wireframe of the Qomon dashboard", fit: "frame" },
+    { kind: "image", src: qomonDash, alt: "The shipped Qomon dashboard", fit: "frame" },
+  ],
+};
 
 const selected: Project[] = [
   // Two concrete Luni projects. Measured outcomes go in `outcome` once the figures are in.
@@ -54,12 +89,13 @@ const selected: Project[] = [
       "Boto, Synapse’s React component library: compound components, documented in Storybook and tested with Jest.",
     tags: ["React", "Storybook", "Jest", "Css-in-Js"],
     href: "/design-system",
+    visuals: visuals["design-system"],
   },
 ];
 
 const earlier = ["goodmed-website", "goodmed-application", "gomojo", "qomon"].map((slug) => {
-  const { title, company, kind } = bySlug[slug].data;
-  return { slug, title, company, kind };
+  const { title, company, kind, lede } = bySlug[slug].data;
+  return { slug, title, company, kind, lede, visuals: visuals[slug] };
 });
 
 const experience = [
@@ -152,6 +188,7 @@ const schema = [
               ) : (
                 <span class="note">{project.note}</span>
               )}
+              {project.visuals && <Visuals items={project.visuals} />}
             </div>
           </details>
         ))
@@ -159,18 +196,33 @@ const schema = [
     </div>
 
     <h3 class="sub">Earlier work</h3>
-    <ul class="earlier">
+    <div class="earlier">
       {
         earlier.map((item) => (
-          <li>
-            <a href={`/${item.slug}`}>
-              <span class="earlier-title">{item.title}</span>
-              <span class="earlier-meta">{item.company} · {item.kind}</span>
-            </a>
-          </li>
+          <details class="row row-earlier">
+            <summary>
+              <span class="row-title">
+                <span class="title">{item.title}</span>
+              </span>
+              <span class="outcome">{item.company} · {item.kind}</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="row-body">
+              <p>{item.lede}</p>
+              <a href={`/${item.slug}`} class="cta">
+                Read the case study
+                <svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+                  <path d="M8.15 3.15a.5.5 0 0 1 .7 0l4 4a.5.5 0 0 1 0 .7l-4 4a.5.5 0 0 1-.7-.7L11.29 8H2.5a.5.5 0 0 1 0-1h8.79L8.15 3.85a.5.5 0 0 1 0-.7Z" fill="currentColor" />
+                </svg>
+              </a>
+              {item.visuals && <Visuals items={item.visuals} />}
+            </div>
+          </details>
         ))
       }
-    </ul>
+    </div>
   </section>
 
   <section data-animate style="--stagger: 4">
@@ -194,6 +246,23 @@ const schema = [
 
   <HireOverlay />
 </Layout>
+
+<script>
+  import { initLightbox } from "../scripts/lightbox.ts";
+
+  initLightbox(document.querySelector("#works")!);
+
+  // Recordings play only while their row is open (and never on their own with reduced motion).
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  document.querySelectorAll<HTMLDetailsElement>("#works details").forEach((row) => {
+    row.addEventListener("toggle", () => {
+      row.querySelectorAll<HTMLVideoElement>("[data-row-video]").forEach((v) => {
+        if (row.open && !still.matches) v.play().catch(() => {});
+        else v.pause();
+      });
+    });
+  });
+</script>
 
 <style>
   .hero,
@@ -405,9 +474,23 @@ const schema = [
 
   .row-body {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
-    max-width: 58ch;
     padding: 0 0 1.1rem 2rem;
+  }
+
+  /* Text keeps a reading width; the visual cards take the full row. */
+  .row-body > p,
+  .row-body > .tags {
+    max-width: 58ch;
+  }
+
+  .row-body > :global(.vis) {
+    margin-top: 0.5rem;
+  }
+
+  .row-earlier .row-body {
+    padding-left: 0;
   }
 
   .tags {
@@ -429,14 +512,34 @@ const schema = [
     color: var(--muted);
   }
 
+  /* Three levels once a row is open: the title, then the text (softer), then the link,
+     underlined so it reads as the next step without competing with the cards. */
+  .row-body > p {
+    color: rgba(var(--fg-color), 0.72);
+  }
+
+  .row[open] .title {
+    font-weight: 500;
+  }
+
   .cta {
     display: inline-flex;
     align-items: center;
     gap: 0.35rem;
     width: fit-content;
+    color: var(--text-color);
     font-weight: 500;
-    color: inherit;
-    text-decoration: none;
+    text-decoration: underline;
+    text-decoration-color: rgba(var(--fg-color), 0.35);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 150ms ease;
+  }
+
+  .cta:focus-visible {
+    outline: 2px solid var(--hair-strong);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   .cta svg {
@@ -448,6 +551,10 @@ const schema = [
       text-decoration: underline;
       text-decoration-color: var(--hair-strong);
       text-underline-offset: 3px;
+    }
+
+    .cta:hover {
+      text-decoration-color: currentColor;
     }
 
     .cta:hover svg {
@@ -462,30 +569,8 @@ const schema = [
     color: var(--muted);
   }
 
-  .earlier a {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.45rem 0;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .earlier-title {
-    text-decoration: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 3px;
-    transition: text-decoration-color 150ms ease;
-  }
-
-  .earlier-meta {
-    color: var(--muted);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .earlier a:hover .earlier-title {
-      text-decoration-color: var(--hair-strong);
-    }
+  .row-earlier summary {
+    padding: 0.55rem 0;
   }
 
   /* Experience */
@@ -514,8 +599,7 @@ const schema = [
   }
 
   @media (max-width: 520px) {
-    .outcome,
-    .earlier-meta {
+    .outcome {
       display: none;
     }
 
