@@ -61,8 +61,8 @@ const selected: Project[] = [
     outcome: "From payment to app access",
     confidential: true,
     description:
-      "The backend that lets 10+ mobile apps sell subscriptions on the web. It receives the payment provider’s webhooks, creates the user, grants access and notifies the app, then follows each subscription through renewals, plan changes, failed payments, cancellations and refunds.",
-    tags: ["Subscriptions", "Entitlements", "Webhooks", "Stripe", "Paddle", "Server-side tracking"],
+      "The backend powering web subscriptions across multiple mobile apps. It processes payment provider webhooks, handles user creation and access provisioning, and keeps subscription states synchronized across renewals, plan changes, failed payments, cancellations and refunds.",
+    tags: ["Payment integrations", "Subscription lifecycle", "Entitlements", "Webhooks", "Server-side tracking", "Stripe", "Paddle"],
     note: "Case study coming soon",
   },
   {
@@ -70,7 +70,7 @@ const selected: Project[] = [
     outcome: "From ad click to app",
     confidential: true,
     description:
-      "A web funnel that takes people from a paid social ad to a mobile app: a quiz, a paywall with card, Apple Pay and PayPal, one-click upsells after purchase, then a deep link into the app. I added Apple Pay, the upsell flow, multi-currency pricing based on the visitor’s location, a 45-event tracking plan that passes purchase data to the server, and two A/B tests on the paywall.",
+      "A web funnel that takes people from a paid social ad to a mobile app: a quiz, a paywall with card, Apple Pay and PayPal, one-click upsells after purchase, then a deep link into the app. I added Apple Pay, the upsell flow, multi-currency pricing based on the visitor’s location, end-to-end event tracking that passes purchase data to the server, and two A/B tests on the paywall.",
     tags: ["Funnels", "Checkout", "A/B testing", "Stripe", "Apple Pay", "Meta CAPI", "Amplitude"],
     note: "Case study coming soon",
   },
@@ -141,13 +141,13 @@ const schema = [
   </header>
 
   <p class="lede" data-animate style="--stagger: 2">
-    I build payments and subscriptions for consumer apps, mostly on the
-    backend: webhooks, entitlements, and some of the checkout.
+    I build payment and subscription systems for consumer apps, mostly on the
+    backend: webhooks, subscription lifecycles and entitlements.
   </p>
   <p class="bio" data-animate style="--stagger: 2">
-    Growth engineer at Luni since 2024, across a portfolio of
-    subscription apps: payments and subscriptions, and web acquisition funnels.
-    Before that, frontend developer at Synapse, FDJ and Qomon.
+    Monetization and Growth Engineer at Luni since 2024, across a portfolio of
+    subscription apps, from the payment backend to acquisition funnels and
+    checkout. Before that, frontend developer at Synapse, FDJ and Qomon.
   </p>
   <p class="status" data-animate style="--stagger: 2">
     <span class="status-dot" aria-hidden="true"></span>
@@ -155,7 +155,7 @@ const schema = [
     <span class="status-sep" aria-hidden="true">·</span>
     <span class="status-break" aria-hidden="true"></span>
     <a class="need" href="mailto:matthieu.caron.pro@gmail.com" data-need aria-haspopup="dialog">
-      Need me anyway?
+      Get in touch
       <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
         <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
