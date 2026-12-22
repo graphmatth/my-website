@@ -132,7 +132,12 @@ const schema = [
 <Layout footerStager={5} type="profile" schema={schema}>
   <header class="hero" data-animate style="--stagger: 2">
     <h1 class="name">Matthieu Caron</h1>
-    <p class="muted">Product engineer</p>
+    <p class="muted role">
+      <span class="sr-only">Product and growth engineer</span>
+      <span aria-hidden="true"
+        ><span class="role-word" data-words="Product|Growth"><span class="role-tok">Product</span></span> engineer</span
+      >
+    </p>
   </header>
 
   <p class="lede" data-animate style="--stagger: 2">
@@ -249,8 +254,10 @@ const schema = [
 
 <script>
   import { initLightbox } from "../scripts/lightbox.ts";
+  import { initRoleSwap } from "../scripts/roleSwap.ts";
 
   initLightbox(document.querySelector("#works")!);
+  initRoleSwap(document.querySelector<HTMLElement>(".role-word"));
 
   // Recordings play only while their row is open (and never on their own with reduced motion).
   const still = matchMedia("(prefers-reduced-motion: reduce)");
@@ -280,6 +287,35 @@ const schema = [
 
   .muted {
     color: var(--muted);
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* The swapping word: its slot is as wide as the word in it, and clips sideways only, so a
+     longer word never spills over "engineer" while the slot catches up. */
+  .role-word {
+    position: relative;
+    display: inline-block;
+    vertical-align: bottom;
+    white-space: nowrap;
+    clip-path: inset(-0.5em 0 -0.5em 0);
+  }
+
+  .role-word :global(.role-tok) {
+    display: inline-block;
+  }
+
+  .role-word :global(.role-tok.out) {
+    position: absolute;
+    top: 0;
+    left: 0;
   }
 
   .name {
