@@ -24,8 +24,8 @@ const selected: Project[] = [
     outcome: "Web-to-app, after purchase",
     confidential: true,
     description:
-      "The bridge between web checkout and the apps. A backend service keeps every web subscription in sync across the company’s apps, grants access after purchase, deep links buyers straight into the right app, triggers the lifecycle emails, and gives the team a dashboard to look up any user.",
-    tags: ["Web-to-app", "Deep links", "Subscriptions", "Entitlements", "Lifecycle email", "Internal dashboard"],
+      "Keeps web subscriptions in sync across every app: access after purchase, deep links into the right app, lifecycle emails, and an internal dashboard.",
+    tags: ["Web-to-app", "Deep links", "Entitlements", "Lifecycle email"],
     note: "Case study coming soon",
   },
   {
@@ -33,8 +33,8 @@ const selected: Project[] = [
     outcome: "Multi-provider checkout",
     confidential: true,
     description:
-      "The payment stack behind the web funnels. I integrated Stripe, Paddle and PayPal, routed through Primer as the payment orchestrator, and built what happens after the payment: turning it into an active subscription, fraud handling, and a customer portal where users manage their plan.",
-    tags: ["Stripe", "Paddle", "PayPal", "Primer", "Post-payment", "Fraud", "Customer portal"],
+      "Stripe, Paddle and PayPal orchestrated with Primer, plus everything after the payment: activation, fraud handling and a customer portal.",
+    tags: ["Stripe", "Paddle", "Primer", "Customer portal"],
     note: "Case study coming soon",
   },
   {
@@ -42,23 +42,24 @@ const selected: Project[] = [
     outcome: "Web to app, measured",
     confidential: true,
     description:
-      "Instrumented the web funnels end to end, so every step from ad click to paying user could be measured: product events and A/B tests in Amplitude, Meta Pixel plus server-side Conversions API events, and AppsFlyer attribution from web to app.",
-    tags: ["Amplitude", "A/B testing", "Meta Pixel", "Conversions API", "AppsFlyer"],
+      "Every step from ad click to paying user, measured: events and A/B tests in Amplitude, Meta Pixel and server-side CAPI, AppsFlyer attribution into the app.",
+    tags: ["Amplitude", "A/B testing", "Conversions API", "AppsFlyer"],
     note: "Case study coming soon",
   },
   {
     title: "This website",
     outcome: "Static · Rich previews",
     description:
-      "Built with Astro and TypeScript and rendered statically, so pages load fast on any device and in in-app browsers. Every page ships its own metadata, structured data and link preview, and an llms.txt helps AI assistants describe it.",
-    tags: ["Astro", "TypeScript", "Static rendering", "Structured data", "Open Graph", "llms.txt"],
+      "A static Astro site that loads fast in any browser, in-app ones included, with per-page metadata, structured data and an llms.txt.",
+    tags: ["Astro", "TypeScript", "Structured data", "llms.txt"],
     note: "You’re looking at it",
   },
   {
     title: "Synapse Design System",
     outcome: "Component library",
-    description: bySlug["design-system"].data.description,
-    tags: bySlug["design-system"].data.stack,
+    description:
+      "Boto, Synapse’s React component library: compound components, documented in Storybook and tested with Jest.",
+    tags: ["React", "Storybook", "Jest", "Css-in-Js"],
     href: "/design-system",
   },
 ];
