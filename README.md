@@ -35,11 +35,12 @@ the new build.
 
 ### One-time setup
 
-1. **OVH, a dedicated login.** Web Cloud → Hosting → FTP-SSH tab → "Create a user", with the
-   home folder set to the site's folder (`www`) and SFTP enabled. The deploy then can't touch
-   anything else on the hosting. Note the FTP server (`ftp.clusterXXX.hosting.ovh.net`).
+1. **OVH login.** Web Cloud → Hosting → FTP-SSH tab: note the FTP server
+   (`ftp.clusterXXX.hosting.ovh.net`) and the main login. "Modifier le mot de passe" resets its
+   password. Plans that allow extra FTP users can use a dedicated one whose home is `www`, so the
+   deploy can't touch anything else; the entry-level plans don't, so the main login is used.
 2. **The server key.** In a terminal: `ssh-keyscan ftp.clusterXXX.hosting.ovh.net` (your
-   cluster). Copy the lines it prints.
+   cluster). Copy the lines it prints (the workflow keeps one key per line even if GitHub joins them).
 3. **GitHub environment.** Settings → Environments → New environment `production` →
    Deployment branches and tags → "Selected branches and tags" → add `main`. Then, in that
    environment:
@@ -47,10 +48,10 @@ the new build.
 | Name | Kind | Value |
 | :--- | :--- | :--- |
 | `OVH_SFTP_HOST` | Environment secret | The FTP server, e.g. `ftp.clusterXXX.hosting.ovh.net` |
-| `OVH_SFTP_USER` | Environment secret | The dedicated login from step 1 |
+| `OVH_SFTP_USER` | Environment secret | The login from step 1 |
 | `OVH_SFTP_PASSWORD` | Environment secret | Its password |
 | `OVH_SFTP_KNOWN_HOSTS` | Environment variable | The `ssh-keyscan` output from step 2 |
-| `OVH_REMOTE_DIR` | Environment variable (optional) | Upload folder, `www` by default. With a login whose home is already `www`, set it to `.` |
+| `OVH_REMOTE_DIR` | Environment variable (optional) | Upload folder, `www` by default. Leave unset with the main login. With a dedicated login whose home is already `www`, set it to `.` |
 | `OVH_DELETE_STALE` | Environment variable (optional) | `true` to delete remote files no longer in the build. Leave unset until you have checked that folder holds nothing else |
 
 The workflow can also be run by hand from the Actions tab (Build and deploy → Run workflow).

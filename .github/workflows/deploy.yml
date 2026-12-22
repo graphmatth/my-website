@@ -75,7 +75,8 @@ jobs:
         run: |
           test -n "$KNOWN_HOSTS" || { echo "::error::Missing the OVH_SFTP_KNOWN_HOSTS variable (see README)"; exit 1; }
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # One "host type key" entry per line, even if the variable lost its line breaks.
+          printf '%s\n' "$KNOWN_HOSTS" | tr -s ' \t\r\n' '\n' | paste -d' ' - - - > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Upload to OVH over SFTP
