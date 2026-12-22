@@ -23,10 +23,11 @@ const SKILLS: Opt[] = [
   { id: UNSURE, label: "Not sure yet", phrase: "something, not sure what yet" },
 ];
 const SCOPES: Opt[] = [
-  { id: "fulltime", label: "Full-time role", phrase: "a full-time role" },
   { id: "freelance", label: "Freelance mission", phrase: "a freelance mission" },
   { id: "audit", label: "Audit", phrase: "an audit" },
-  { id: UNSURE, label: "Not sure yet", phrase: "a role or a mission" },
+  // Not open to new roles right now (see the home status), so a role is framed as later.
+  { id: "future", label: "Future role", phrase: "a future hire" },
+  { id: UNSURE, label: "Not sure yet", phrase: "a format to figure out" },
 ];
 const DURATIONS: Opt[] = [
   { id: "weeks", label: "A few weeks", phrase: "a few weeks" },
@@ -63,15 +64,18 @@ function fx(el: Element, frames: Keyframe[], o: { duration: number; delay?: numb
   });
 }
 
-const blurIn = (el: Element, delay = 0, duration = 360, rise = 4) =>
-  fx(
+// Words are inline, where transform doesn't apply, so they rise with relative `top` (no layout).
+const blurIn = (el: Element, delay = 0, duration = 360, rise = 4) => {
+  const word = el.classList.contains("tok");
+  return fx(
     el,
     [
-      { opacity: 0, filter: "blur(6px)", transform: `translateY(${rise}px)` },
-      { opacity: 1, filter: "blur(0px)", transform: "none" },
+      { opacity: 0, filter: "blur(6px)", ...(word ? { top: `${rise}px` } : { transform: `translateY(${rise}px)` }) },
+      { opacity: 1, filter: "blur(0px)", ...(word ? { top: "0px" } : { transform: "none" }) },
     ],
     { duration, delay, fill: "backwards" },
   );
+};
 
 const blurOut = (el: Element, duration = 170) =>
   fx(
@@ -212,18 +216,19 @@ function current(s: HTMLElement): Keyframe {
   };
 }
 
-/** A leaving word goes with the space it was closing, so nothing jumps when it's removed. */
+/** A leaving word takes the spaces it was closing along, so nothing jumps when it's removed. */
 function dropWord(s: HTMLElement) {
-  const sib = s.dataset.side === "marginRight" ? s.nextSibling : s.dataset.side === "marginLeft" ? s.previousSibling : null;
-  if (sib && sib.nodeType === Node.TEXT_NODE && !sib.textContent!.trim()) sib.remove();
+  const sides = (s.dataset.side || "").split(" ");
+  const sibs = [sides.includes("marginLeft") && s.previousSibling, sides.includes("marginRight") && s.nextSibling];
+  for (const sib of sibs) if (sib && sib.nodeType === Node.TEXT_NODE && !sib.textContent!.trim()) sib.remove();
   s.remove();
 }
 
 /**
  * Rewrite the words inside an inline element. Kept words stay put; new words grow
- * into place and removed words close their gap, each taking one neighbouring space
- * along, so the line reflows smoothly instead of jumping. Interruptible: every move
- * starts from where the word is now, and a word on its way out comes back if needed.
+ * into place and removed words close their gap, taking the spaces that go with them,
+ * so the line reflows smoothly instead of jumping. Interruptible: every move starts
+ * from where the word is now, and a word on its way out comes back if needed.
  */
 function morphWords(el: HTMLElement, text: string) {
   const olds = [...el.querySelectorAll<HTMLElement>(":scope > .tok")];
@@ -237,53 +242,47 @@ function morphWords(el: HTMLElement, text: string) {
     if (o.op === "ins") return { op: "ins", span: tokSpan(next[o.b!]) };
     const span = olds[o.a!];
     const leaving = span.classList.contains("leaving");
-    if (o.op === "keep") return leaving ? { op: "revive", span, from: current(span) } : { op: "keep", span };
-    return leaving ? { op: "gone", span } : { op: "del", span, from: current(span) };
+    if (o.op === "keep") return { op: leaving ? "revive" : "keep", span, from: leaving ? current(span) : undefined };
+    return { op: leaving ? "gone" : "del", span, from: current(span) };
   });
+
+  // A space shows only before a word (not punctuation) that has another word before it.
+  // Compare before and after the change: a space that goes is closed by the leaving word
+  // next to it, one that appears is opened by the new word next to it.
+  const was = (e: Entry) => e.op !== "ins";
+  const will = (e: Entry) => e.op === "keep" || e.op === "ins" || e.op === "revive";
+  const word = (i: number) => !PUNCT.test(entries[i].span.textContent || "");
+  const shown = (i: number, set: (e: Entry) => boolean) => word(i) && set(entries[i]) && entries.slice(0, i).some(set);
+  const sides = entries.map(() => new Set<Side>());
 
   el.replaceChildren();
-  const spaces: (Text | null)[] = [];
   entries.forEach((e, i) => {
-    let sp: Text | null = null;
-    if (i > 0 && !PUNCT.test(e.span.textContent || "")) {
-      sp = document.createTextNode(" ");
-      el.append(sp);
-    }
-    spaces.push(sp);
-    el.append(e.span);
-  });
-  spaces.push(null);
-
-  const sw = spaceWidth(el);
-  const taken = new Set<Text>();
-  const claim = (i: number, prefer?: string): Side | null => {
-    const left = spaces[i];
-    const right = spaces[i + 1];
-    const order: [Side, Text | null][] =
-      prefer === "marginRight" ? [["marginRight", right], ["marginLeft", left]] : [["marginLeft", left], ["marginRight", right]];
-    for (const [side, sp] of order) {
-      if (sp && !taken.has(sp)) {
-        taken.add(sp);
-        return side;
+    const before = shown(i, was);
+    const after = shown(i, will);
+    if (before || after) {
+      el.append(" ");
+      if (before !== after) {
+        const owner = (before ? will : was)(e) ? i - 1 : i;
+        sides[owner].add(owner === i ? "marginLeft" : "marginRight");
       }
     }
-    return null;
-  };
+    el.append(e.span);
+  });
 
-  // Words already leaving keep their running animation and their space.
-  entries.forEach((e, i) => e.op === "gone" && claim(i, e.span.dataset.side));
-
+  const sw = spaceWidth(el);
   entries.forEach((e, i) => {
-    if (e.op === "keep" || e.op === "gone") return;
+    if (e.op === "keep") return;
     const s = e.span;
-    const side = claim(i);
-    s.dataset.side = side || "";
+    const side = [...sides[i]].sort().join(" ");
+    // Already closing exactly these spaces: let it finish.
+    if (e.op === "gone" && s.dataset.side === side) return;
+    s.dataset.side = side;
     s.getAnimations().forEach((a) => a.cancel());
     s.classList.add("moving");
     const shut: Keyframe = { maxWidth: "0px", opacity: 0, filter: "blur(4px)", marginLeft: "0px", marginRight: "0px" };
-    if (side) shut[side] = `${-sw}px`;
+    for (const k of sides[i]) shut[k] = `${-sw}px`;
 
-    if (e.op === "del") {
+    if (e.op === "del" || e.op === "gone") {
       s.classList.add("leaving");
       fx(s, [e.from!, shut], { duration: 220, fill: "forwards" })
         .finished.then(() => dropWord(s))

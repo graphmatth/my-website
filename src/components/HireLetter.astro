@@ -84,12 +84,15 @@
     min-width: 0;
   }
 
-  /* One span per word, so each can resolve, grow or close on its own. */
+  /* One span per word, so each can resolve, grow or close on its own. Words stay
+     inline at rest: as blocks, the browser could wrap before a period or comma. */
   .hl .tok {
-    display: inline-block;
+    position: relative;
     white-space: nowrap;
   }
+  /* A block only while it grows or closes, since max-width needs one. */
   .hl .tok.moving {
+    display: inline-block;
     clip-path: inset(-0.4em -1px -0.4em -1px);
   }
 
