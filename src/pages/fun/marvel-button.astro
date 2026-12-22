@@ -1,0 +1,100 @@
+---
+
+---
+
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cool Button</title>
+  </head>
+  <body>
+    <section>
+      <button>End Turn </button>
+    </section>
+
+    <div class="container">
+      <video
+        class="video"
+        muted
+        autoplay
+        playsinline
+        width="100%"
+        src="/xp/timer_.mov"
+        >Your browser does not support HTML5 video.
+      </video>
+      <video
+        class="video"
+        muted
+        playsinline
+        autoplay
+        width="100%"
+        src="/public/xp/img_.mov"
+      >
+        Your browser does not support HTML5 video.
+      </video>
+    </div>
+  </body>
+</html>
+
+<style>
+  * {
+    -webkit-box-sizing: border-box;
+    -moz-box-sizing: border-box;
+    box-sizing: border-box;
+    --white: #fff;
+  }
+
+  section {
+    min-height: 200px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  body {
+    display: grid;
+    align-items: center;
+    background-color: #0a1e4a;
+  }
+
+  button {
+    /* clip-path: polygon(16% 34%, 85% 30%, 100% 75%, 4% 59%); */
+    /* clip-path: polygon(0% 0%, 100% 100%, 100% 100%, 0% 100%); */
+    /* clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); */
+    clip-path: polygon(14% 1%, 90% 0, 100% 100%, 0 74%);
+    padding: 12px;
+    min-height: 85px;
+    min-width: 265px;
+
+    background-image: linear-gradient(
+      hsl(238deg 100% 69%),
+      hsl(238deg 100% 69%),
+      #5e60fe 84%,
+      #5b5dfe 90%,
+      #3f3dff 100%
+    );
+  }
+
+  .container {
+    max-width: 600px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  .video {
+    max-width: 600px;
+  }
+
+  button {
+    /* height: 180px; */
+    height: auto;
+    width: auto;
+    /* width: 200px; */
+    background-color: #39125d;
+    color: white;
+    outline: 0;
+    border: 0;
+  }
+</style>

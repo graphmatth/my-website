@@ -1,0 +1,102 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Card from "../components/Card.astro";
+---
+
+<Layout footerStager={7}>
+  <h1 data-animate style="--stagger: 2">Craft</h1>
+  <p
+    class="intro"
+    data-animate
+    style="--stagger: 2; margin-bottom: 1rem;"
+  >
+    I like to experiment, try things out of the ordinary, it can be to code a
+    design that I saw, or add interaction to it. The main goal of these
+    experiementations is to have fun and bring to life what I had imagined.
+  </p>
+  <hr data-animate style="--stagger: 2" />
+
+  <!-- <h2 id="works" class="works-title" data-animate style="--stagger: 3">XP</h2> -->
+  <ul data-animate role="list" class="link-card-grid">
+    <Card style={{ "--stagger": 4 }} href="/fun/button" title="Cool Button">
+      button
+    </Card>
+    <Card
+      style={{ "--stagger": 4 }}
+      href="/fun/button"
+      title="Switch Button"
+    >
+      switch button
+    </Card>
+  </ul>
+</Layout>
+
+<style>
+  h1,
+  h2 {
+    line-height: 1;
+    margin-bottom: 1em;
+  }
+
+  a {
+    color: var(--fg-color);
+  }
+
+  h1 {
+    font-weight: 600;
+  }
+
+  h2 {
+    font-weight: 500;
+  }
+
+  .link-card-grid {
+    display: grid;
+    gap: 3.5rem;
+    padding: 0;
+  }
+
+  hr {
+    border-width: 0px;
+    height: 1px;
+    background-color: rgba(var(--fg-color), 0.085);
+    display: block;
+    width: 100%;
+    margin: 3rem 0;
+  }
+
+  .intro {
+    font-weight: 400;
+    color: var(--text-color);
+  }
+
+  .intro > strong {
+    font-weight: 500;
+  }
+
+  .works-title {
+    margin-bottom: 1.5rem;
+  }
+
+  .img-shadow {
+    max-width: 100%;
+    filter: drop-shadow(0px 2px 28px rgba(34, 45, 57, 0.05));
+  }
+  figure img {
+    height: 100%;
+    display: flex;
+    flex: 1;
+    object-fit: contain;
+  }
+
+  .card-wrapper {
+    padding: 2.25rem;
+    @media (max-width: 768px) {
+      padding: 0;
+    }
+
+    img {
+      border-radius: 8px;
+    }
+  }
+</style>
