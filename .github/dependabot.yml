@@ -1,7 +1,21 @@
-# Keeps the SHA-pinned actions in the deploy workflow up to date with weekly pull requests.
+# Weekly update pull requests for the SHA-pinned actions and the npm packages.
+# A release must be a week old before it is proposed, so a hijacked release has time to be caught.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

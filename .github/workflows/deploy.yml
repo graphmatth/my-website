@@ -57,6 +57,8 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Runs no repository code and needs no GITHUB_TOKEN scope.
+    permissions: {}
     environment:
       name: production
       url: https://matthieucaron.fr
@@ -75,8 +77,9 @@ jobs:
         run: |
           test -n "$KNOWN_HOSTS" || { echo "::error::Missing the OVH_SFTP_KNOWN_HOSTS variable (see README)"; exit 1; }
           install -d -m 700 ~/.ssh
-          # One "host type key" entry per line, even if the variable lost its line breaks.
-          printf '%s\n' "$KNOWN_HOSTS" | tr -s ' \t\r\n' '\n' | paste -d' ' - - - > ~/.ssh/known_hosts
+          # Drop ssh-keyscan comment lines, then keep one "host type key" entry per line, even if
+          # the variable lost its line breaks.
+          printf '%s\n' "$KNOWN_HOSTS" | sed '/^[[:space:]]*#/d' | tr -s ' \t\r\n' '\n' | paste -d' ' - - - > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/known_hosts
 
       - name: Upload to OVH over SFTP
@@ -91,9 +94,15 @@ jobs:
           DELETE: ${{ vars.OVH_DELETE_STALE == 'true' && '--delete' || '' }}
         run: |
           test -n "$SFTP_HOST" -a -n "$SFTP_USER" -a -n "$LFTP_PASSWORD" || { echo "::error::Missing OVH_SFTP_* secrets"; exit 1; }
+          # These values go into the lftp script below: allow plain names only.
+          [[ "$SFTP_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || { echo "::error::OVH_SFTP_HOST must be a plain hostname"; exit 1; }
+          [[ "$SFTP_USER" =~ ^[A-Za-z0-9._-]+$ ]] || { echo "::error::OVH_SFTP_USER must be a plain login"; exit 1; }
+          # A folder under the login's home, never the home itself or above it (".", "..", "/"):
+          # with --delete, a wrong folder would wipe the rest of the hosting.
+          [[ "$REMOTE_DIR" =~ ^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$ ]] || { echo "::error::OVH_REMOTE_DIR must be a folder name such as www"; exit 1; }
           lftp -c "
             set sftp:auto-confirm no
-            set sftp:connect-program 'ssh -a -x -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts'
+            set sftp:connect-program 'ssh -a -x -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o GlobalKnownHostsFile=/dev/null'
             set net:max-retries 3
             set net:timeout 30
             open --env-password -u \"$SFTP_USER\" \"sftp://$SFTP_HOST\"

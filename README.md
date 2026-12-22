@@ -37,8 +37,7 @@ the new build.
 
 1. **OVH login.** Web Cloud → Hosting → FTP-SSH tab: note the FTP server
    (`ftp.clusterXXX.hosting.ovh.net`) and the main login. "Modifier le mot de passe" resets its
-   password. Plans that allow extra FTP users can use a dedicated one whose home is `www`, so the
-   deploy can't touch anything else; the entry-level plans don't, so the main login is used.
+   password. Entry-level plans have no extra FTP users, so the deploy uses the main login.
 2. **The server key.** In a terminal: `ssh-keyscan ftp.clusterXXX.hosting.ovh.net` (your
    cluster). Copy the lines it prints (the workflow keeps one key per line even if GitHub joins them).
 3. **GitHub environment.** Settings → Environments → New environment `production` →
@@ -51,14 +50,15 @@ the new build.
 | `OVH_SFTP_USER` | Environment secret | The login from step 1 |
 | `OVH_SFTP_PASSWORD` | Environment secret | Its password |
 | `OVH_SFTP_KNOWN_HOSTS` | Environment variable | The `ssh-keyscan` output from step 2 |
-| `OVH_REMOTE_DIR` | Environment variable (optional) | Upload folder, `www` by default. Leave unset with the main login. With a dedicated login whose home is already `www`, set it to `.` |
+| `OVH_REMOTE_DIR` | Environment variable (optional) | Upload folder under the login's home, `www` by default: leave unset. Only plain folder names are accepted (`.`, `..` and `/` are refused) |
 | `OVH_DELETE_STALE` | Environment variable (optional) | `true` to delete remote files no longer in the build. Leave unset until you have checked that folder holds nothing else |
 
 The workflow can also be run by hand from the Actions tab (Build and deploy → Run workflow).
 
 [public/.htaccess](public/.htaccess) ships with every deploy: it redirects `http://` and
 `www.` to `https://matthieucaron.fr`, adds trailing slashes on the right host, serves the 404
-page and sets cache headers.
+page, sets security headers (HSTS, nosniff, no framing) and caches only the hashed `/_astro/`
+files for a year.
 
 ## 👀 Want to learn more about about Astro?
 
