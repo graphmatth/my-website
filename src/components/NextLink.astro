@@ -12,6 +12,7 @@ const { style, to, stagger = 3 } = Astro.props
 
 <a
   href={to}
+  class="next"
   data-animate
   style={`--stagger: ${stagger}; ${String(style) || ""}`}
 >
@@ -32,10 +33,21 @@ const { style, to, stagger = 3 } = Astro.props
 </a>
 
 <style>
-    a {
-        color: var(--fg-color);
+    /* As wide as it looks: the click area stops at the arrow. */
+    .next {
+        color: rgb(var(--fg-color));
         text-underline-offset: 2px;
         display: inline-flex;
         align-items: center;
+        gap: 0.35rem;
+        width: fit-content;
+    }
+    .next svg {
+        transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        .next:hover svg {
+            transform: translateX(3px);
+        }
     }
 </style>

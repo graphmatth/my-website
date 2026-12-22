@@ -349,11 +349,15 @@
   }
 
   /* Actions */
+  /* The letter's footer: a hairline like the one under the header, so sending reads as the end
+     of the letter, apart from the picker's own "Done". */
   .hl-actions {
     margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--hair);
   }
   .hl-picker:has(> .layer:not(.leaving) > *) + .hl-actions {
-    margin-top: 2.25rem;
+    margin-top: 2rem;
   }
   .hl-row {
     display: flex;
@@ -366,7 +370,7 @@
   }
   .hl-note {
     margin-top: 0.85rem;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--muted);
   }
   /* The address shows once the text is copied; a click copies it too. */
@@ -417,6 +421,10 @@
   }
   .hl .btn-ghost * {
     font-size: inherit;
+  }
+  /* Three greys, three levels: Send (solid), then Copy text, then the picker's Done and the note. */
+  .hl .hl-actions .btn-ghost {
+    color: rgba(var(--fg-color), 0.7);
   }
   .hl .btn-ghost:active {
     transform: scale(0.97);

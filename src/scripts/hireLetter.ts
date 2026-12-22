@@ -270,6 +270,14 @@ function morphWords(el: HTMLElement, text: string) {
   });
 
   const sw = spaceWidth(el);
+  // Width and look are two animations. Every word's width (and the space it opens or closes)
+  // glides on the same curve and clock, so the line's total length goes straight from old to
+  // new and never dips in between: no word hops to the line above and back. The look (fade,
+  // blur) keeps its own pace: quicker out than in.
+  const GLIDE = 260;
+  const LAYOUT = ["maxWidth", "marginLeft", "marginRight"];
+  const LOOK = ["opacity", "filter"];
+  const part = (k: Keyframe, keys: string[]) => Object.fromEntries(keys.filter((x) => x in k).map((x) => [x, k[x]])) as Keyframe;
   entries.forEach((e, i) => {
     if (e.op === "keep") return;
     const s = e.span;
@@ -284,9 +292,10 @@ function morphWords(el: HTMLElement, text: string) {
 
     if (e.op === "del" || e.op === "gone") {
       s.classList.add("leaving");
-      fx(s, [e.from!, shut], { duration: 220, fill: "forwards" })
+      fx(s, [part(e.from!, LAYOUT), part(shut, LAYOUT)], { duration: GLIDE, fill: "forwards" })
         .finished.then(() => dropWord(s))
         .catch(() => {});
+      fx(s, [part(e.from!, LOOK), part(shut, LOOK)], { duration: 180, fill: "forwards" });
       return;
     }
     s.classList.remove("leaving");
@@ -297,9 +306,11 @@ function morphWords(el: HTMLElement, text: string) {
       marginLeft: "0px",
       marginRight: "0px",
     };
-    fx(s, [e.from ?? shut, open], { duration: 300, fill: "backwards" })
+    const from = e.from ?? shut;
+    fx(s, [part(from, LAYOUT), part(open, LAYOUT)], { duration: GLIDE, fill: "backwards" })
       .finished.then(() => s.classList.remove("moving"))
       .catch(() => {});
+    fx(s, [part(from, LOOK), part(open, LOOK)], { duration: 300, fill: "backwards" });
   });
 }
 
@@ -426,9 +437,24 @@ export function mountLetter(root: HTMLElement, opts: { onClose?: () => void } = 
   function syncSubject() {
     subject.dataset.placeholder = autoSubject();
     if (!editing() && !S.subject) {
-      morphWords(subject, autoSubject());
+      swapSubject(autoSubject());
       restLabel();
     }
+  }
+
+  /**
+   * The subject sits in a row that wraps, so its width doesn't glide (a growing word there made
+   * the row wrap for a frame and the whole letter jump). It changes at once and its new words
+   * resolve in place.
+   */
+  function swapSubject(next: string) {
+    const old = [...subject.querySelectorAll(".tok")].map((t) => t.textContent);
+    subject.innerHTML = tokensHTML(next);
+    const toks = [...subject.querySelectorAll<HTMLElement>(".tok")];
+    let same = 0;
+    while (same < toks.length && toks[same].textContent === old[same]) same++;
+    const d = wave(0, toks.length - same, 22);
+    toks.slice(same).forEach((t, i) => blurIn(t, d[i], 300, 2));
   }
 
   function commitSubject(keep: boolean) {
