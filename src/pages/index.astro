@@ -1,25 +1,79 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import Card from "../components/Card.astro";
-
-import { Image } from "astro:assets";
-import designSystem01 from "../assets/design-system/ds-datepicker.svg";
-import designSystem02 from "../assets/design-system/ds-select.svg";
-import designSystem03 from "../assets/design-system/ds-modal.svg";
-
-import goodmed04 from "../assets/goodmed/goodmed-app.png";
-import goodmedWebsite from "../assets/goodmed-website/goodmed-website.png";
-
-import qomonDashboard from "../assets/qomon/dashboard.jpg";
-
-import gomojo from "../assets/gomojo/home.jpg";
-
 import { getCollection } from "astro:content";
 import { SITE, ids, byWorksOrder } from "../seo";
 
 const works = (await getCollection("works", ({ data }) => !data.draft)).sort(
   byWorksOrder,
 );
+const bySlug = Object.fromEntries(works.map((work) => [work.slug, work]));
+
+interface Project {
+  title: string;
+  outcome: string;
+  description: string;
+  tags: string[];
+  confidential?: boolean;
+  href?: string;
+  note?: string;
+}
+
+const selected: Project[] = [
+  {
+    title: "Subscription platform",
+    outcome: "Web-to-app, after purchase",
+    confidential: true,
+    description:
+      "The bridge between web checkout and the apps. A backend service keeps every web subscription in sync across the company’s apps, grants access after purchase, deep links buyers straight into the right app, triggers the lifecycle emails, and gives the team a dashboard to look up any user.",
+    tags: ["Web-to-app", "Deep links", "Subscriptions", "Entitlements", "Lifecycle email", "Internal dashboard"],
+    note: "Case study coming soon",
+  },
+  {
+    title: "Payments & billing",
+    outcome: "Multi-provider checkout",
+    confidential: true,
+    description:
+      "The payment stack behind the web funnels. I integrated Stripe, Paddle and PayPal, routed through Primer as the payment orchestrator, and built what happens after the payment: turning it into an active subscription, fraud handling, and a customer portal where users manage their plan.",
+    tags: ["Stripe", "Paddle", "PayPal", "Primer", "Post-payment", "Fraud", "Customer portal"],
+    note: "Case study coming soon",
+  },
+  {
+    title: "Funnel tracking & attribution",
+    outcome: "Web to app, measured",
+    confidential: true,
+    description:
+      "Instrumented the web funnels end to end, so every step from ad click to paying user could be measured: product events and A/B tests in Amplitude, Meta Pixel plus server-side Conversions API events, and AppsFlyer attribution from web to app.",
+    tags: ["Amplitude", "A/B testing", "Meta Pixel", "Conversions API", "AppsFlyer"],
+    note: "Case study coming soon",
+  },
+  {
+    title: "This website",
+    outcome: "Static · Rich previews",
+    description:
+      "Built with Astro and TypeScript and rendered statically, so pages load fast on any device and in in-app browsers. Every page ships its own metadata, structured data and link preview, and an llms.txt helps AI assistants describe it.",
+    tags: ["Astro", "TypeScript", "Static rendering", "Structured data", "Open Graph", "llms.txt"],
+    note: "You’re looking at it",
+  },
+  {
+    title: "Synapse Design System",
+    outcome: "Component library",
+    description: bySlug["design-system"].data.description,
+    tags: bySlug["design-system"].data.stack,
+    href: "/design-system",
+  },
+];
+
+const earlier = [
+  { slug: "goodmed-website", company: "Synapse", kind: "Marketing website" },
+  { slug: "goodmed-application", company: "Synapse", kind: "Mobile app" },
+  { slug: "gomojo", company: "FDJ", kind: "Gaming platform" },
+  { slug: "qomon", company: "Qomon", kind: "Web app" },
+].map((item) => ({ ...item, title: bySlug[item.slug].data.title }));
+
+const experience = [
+  { role: "Growth engineer", where: "Luni", when: "2024 – Present", stack: "Next.js · TypeScript · Amplitude · Stripe" },
+  { role: "Frontend developer", where: "Synapse, FDJ, Qomon", when: "Earlier", stack: "React · React Native · Vue.js · Design systems" },
+];
 
 const schema = [
   {
@@ -47,147 +101,368 @@ const schema = [
 ];
 ---
 
-<Layout footerStager={7} type="profile" schema={schema}>
-  <h1 data-animate style="--stagger: 2">
-    Matthieu Caron <span> – Frontend developer</span>
-  </h1>
-  <p class="intro" data-animate style="--stagger: 2">
-    I’m a Frontend Developer with a strong focus on crafting intuitive and
-    engaging user interfaces. I like to works on products, design system and
-    websites.
+<Layout footerStager={5} type="profile" schema={schema}>
+  <header class="hero" data-animate style="--stagger: 2">
+    <h1 class="name">Matthieu Caron</h1>
+    <p class="muted">Product engineer</p>
+  </header>
+
+  <p class="lede" data-animate style="--stagger: 2">
+    I build the web side of consumer apps: the funnels, the payments behind
+    them, and the bridge into the app.
   </p>
-  <hr data-animate style="--stagger: 2" />
-  
-  <h2 id="works" class="works-title" data-animate style="--stagger: 3">Selected Works</h2>
-  <ul data-animate role="list" class="link-card-grid">
-    <Card  style={{ "--stagger": 4 }} href="/design-system" title="Synapse Design System">
-      <div
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          gap: "1rem",
-          padding: "1rem 1rem",
-        }}
-      >
-        <Image
-          src={designSystem03}
-          class="img-shadow"
-          alt="date picker component"
-        />
-        <Image
-          src={designSystem01}
-          class="hide-mobile img-shadow"
-          alt="select component"
-        />
-        <Image
-          src={designSystem02}
-          class="hide-tablet img-shadow"
-          alt="modal component"
-        />
-      </div>
-    </Card>
-    <Card style={{ "--stagger": 4 }}  href="/goodmed-application" title="Goodmed application">
-      <Image
-        style="width: auto"
-        src={goodmed04}
-        alt="3 screenshots of the Goodmed application"
-      />
-    </Card>
+  <p class="bio" data-animate style="--stagger: 2">
+    For the past two years I’ve been doing this at Luni, for a portfolio of
+    subscription apps, from checkout and tracking to the backend that keeps
+    subscriptions in sync. Before that, I was a frontend developer on design
+    systems, apps and websites, and I still bring that product mindset to
+    everything I ship.
+  </p>
+  <p class="status" data-animate style="--stagger: 2">
+    <span class="status-dot" aria-hidden="true"></span>
+    Not available for new roles right now
+  </p>
 
-    <Card style={{ "--stagger": 5 }}  href="/goodmed-website" title="Goodmed website">
-      <div class="card-wrapper">
-        <Image
-          src={goodmedWebsite}
-          class="img-shadow"
-          alt="The homepage of the Goodmed Website"
-        />
-      </div>
-    </Card>
+  <section id="works" data-animate style="--stagger: 3">
+    <h2 class="label">Selected work</h2>
+    <div>
+      {
+        selected.map((project, index) => (
+          <details class="row" open={index === 0}>
+            <summary>
+              <span class="row-title">
+                <span class="num">{String(index + 1).padStart(2, "0")}</span>
+                <span class="title">{project.title}</span>
+                {project.confidential && <span class="badge">Confidential</span>}
+              </span>
+              <span class="outcome">{project.outcome}</span>
+              <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M3 4.5 6 7.5l3-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <div class="row-body">
+              <p>{project.description}</p>
+              <ul class="tags">
+                {project.tags.map((tag) => <li>{tag}</li>)}
+              </ul>
+              {project.href ? (
+                <a href={project.href} class="cta">
+                  Read the case study
+                  <svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true">
+                    <path d="M8.15 3.15a.5.5 0 0 1 .7 0l4 4a.5.5 0 0 1 0 .7l-4 4a.5.5 0 0 1-.7-.7L11.29 8H2.5a.5.5 0 0 1 0-1h8.79L8.15 3.85a.5.5 0 0 1 0-.7Z" fill="currentColor" />
+                  </svg>
+                </a>
+              ) : (
+                <span class="note">{project.note}</span>
+              )}
+            </div>
+          </details>
+        ))
+      }
+    </div>
 
-    <Card style={{ "--stagger": 6 }}  href="/gomojo" title="Go Mojo">
-      <div class="card-wrapper">
-        <Image src={gomojo} class="img-shadow" alt="Go Mojo homepage" />
-      </div>
-    </Card>
+    <h3 class="sub">Earlier work</h3>
+    <ul class="earlier">
+      {
+        earlier.map((item) => (
+          <li>
+            <a href={`/${item.slug}`}>
+              <span class="earlier-title">{item.title}</span>
+              <span class="earlier-meta">{item.company} · {item.kind}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 
-    <Card style={{ "--stagger": 7 }}  href="/qomon" title="Qomon application">
-      <div class="card-wrapper">
-        <Image
-          src={qomonDashboard}
-          class="img-shadow"
-          alt="The dashboard of the Qomon web application"
-        />
-      </div>
-    </Card>
-  </ul>
+  <section data-animate style="--stagger: 4">
+    <h2 class="label">Experience</h2>
+    <ul class="experience">
+      {
+        experience.map((item) => (
+          <li>
+            <span class="xp-main">
+              <span>
+                {item.role} <span class="muted">· {item.where}</span>
+              </span>
+              <span class="xp-stack">{item.stack}</span>
+            </span>
+            <span class="xp-when">{item.when}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
 </Layout>
 
 <style>
-  h1,
-  h2 {
-    line-height: 1;
-    margin-bottom: 1em;
-  }
-
-  a {
-    color: var(--fg-color);
-  }
-
-  h1 {
-    font-weight: 600;
-  }
-
-  h2 {
-    font-weight: 500;
-  }
-
-  .link-card-grid {
-    display: grid;
-    gap: 3.5rem;
-    padding: 0;
-  }
-
-  hr {
-    border-width: 0px;
-    height: 1px;
-    background-color: rgba(var(--fg-color), 0.085);
-    display: block;
-    width: 100%;
-    margin: 3rem 0;
-  }
-
-  .intro {
-    font-weight: 400;
+  .hero,
+  .lede,
+  .bio,
+  .status,
+  section {
+    --muted: rgba(var(--fg-color), 0.5);
+    --hair: rgba(var(--fg-color), 0.09);
+    --hair-strong: rgba(var(--fg-color), 0.16);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color: var(--text-color);
+    line-height: 1.6;
   }
 
-  .intro > strong {
+  .muted {
+    color: var(--muted);
+  }
+
+  .name {
+    font-weight: 600;
+    line-height: 1.5;
+  }
+
+  .lede {
+    margin-top: 1.75rem;
+    max-width: 34ch;
+    font-size: clamp(20px, 2.6vw, 24px);
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .bio {
+    margin-top: 1rem;
+    max-width: 62ch;
+    color: var(--muted);
+  }
+
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 1rem;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+  }
+
+  section {
+    margin-top: 3rem;
+  }
+
+  .label {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dashed var(--hair-strong);
     font-weight: 500;
   }
 
-  .works-title {
-    margin-bottom: 1.5rem;
+  /* Selected work: rows that expand in place */
+  .row {
+    border-bottom: 1px solid var(--hair);
+    interpolate-size: allow-keywords;
   }
 
-  .img-shadow {
-    max-width: 100%;
-    filter: drop-shadow(0px 2px 28px rgba(34, 45, 57, 0.05));
+  .row summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 12px;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.7rem 0;
+    cursor: pointer;
+    list-style: none;
   }
-  figure img {
-    height: 100%;
+
+  .row summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .row summary:focus-visible {
+    outline: 2px solid var(--hair-strong);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .row-title {
     display: flex;
-    flex: 1;
-    object-fit: contain;
+    align-items: baseline;
+    gap: 0.85rem;
+    min-width: 0;
   }
 
-  .card-wrapper {
-    padding: 2.25rem;
-    @media (max-width: 768px) {
-      padding: 0;
+  .num {
+    font-size: 13px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge {
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px var(--hair-strong) inset;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .outcome {
+    color: var(--muted);
+  }
+
+  .chevron {
+    color: var(--muted);
+    transition: transform 200ms var(--ease-out);
+  }
+
+  .row[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .row::details-content {
+    block-size: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      block-size 240ms var(--ease-out),
+      opacity 200ms ease,
+      content-visibility 240ms allow-discrete;
+  }
+
+  .row[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row::details-content,
+    .chevron {
+      transition: none;
+    }
+  }
+
+  .row-body {
+    display: grid;
+    gap: 0.75rem;
+    max-width: 58ch;
+    padding: 0 0 1.1rem 2rem;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .tags li {
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    box-shadow: 0 0 0 1px var(--hair-strong) inset;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .note {
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    width: fit-content;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .cta svg {
+    transition: transform 200ms var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .row summary:hover .title {
+      text-decoration: underline;
+      text-decoration-color: var(--hair-strong);
+      text-underline-offset: 3px;
     }
 
-    img {
-      border-radius: 8px;
+    .cta:hover svg {
+      transform: translateX(3px);
+    }
+  }
+
+  /* Earlier work */
+  .sub {
+    margin: 2rem 0 0.25rem;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .earlier a {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.45rem 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .earlier-title {
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+    transition: text-decoration-color 150ms ease;
+  }
+
+  .earlier-meta {
+    color: var(--muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .earlier a:hover .earlier-title {
+      text-decoration-color: var(--hair-strong);
+    }
+  }
+
+  /* Experience */
+  .experience li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid var(--hair);
+  }
+
+  .xp-main {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .xp-stack {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .xp-when {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 520px) {
+    .outcome,
+    .earlier-meta {
+      display: none;
+    }
+
+    .row-body {
+      padding-left: 0;
     }
   }
 </style>

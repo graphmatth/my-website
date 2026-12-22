@@ -1,12 +1,12 @@
 export const SITE = {
   url: "https://matthieucaron.fr",
   name: "Matthieu Caron",
-  title: "Matthieu Caron – Frontend developer",
-  jobTitle: "Frontend developer",
+  title: "Matthieu Caron – Product engineer",
+  jobTitle: "Product engineer",
   description:
-    "Portfolio of Matthieu Caron, a frontend developer crafting intuitive and engaging user interfaces for products, design systems and websites.",
+    "Matthieu Caron is a product engineer at Luni. He builds the web side of consumer apps: conversion funnels, payments and subscriptions, and the bridge into the app.",
   image: "/og-image.jpg",
-  imageAlt: "Matthieu Caron – Frontend developer",
+  imageAlt: "Matthieu Caron – Product engineer",
   twitter: "@graphmatth",
   sameAs: [
     "https://x.com/graphmatth",
@@ -40,12 +40,17 @@ export const personSchema = {
   url: `${SITE.url}/`,
   image: `${SITE.url}${SITE.image}`,
   sameAs: SITE.sameAs,
+  worksFor: { "@type": "Organization", name: "Luni" },
   knowsAbout: [
+    "Growth engineering",
+    "Conversion funnels",
+    "Payments and subscriptions",
+    "Deep linking",
+    "Product analytics",
     "Frontend development",
     "Design systems",
+    "Next.js",
     "React",
-    "React Native",
-    "Vue.js",
     "Technical SEO",
   ],
 };

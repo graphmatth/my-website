@@ -1,78 +1,108 @@
 ---
-const socialNetwork = [
+const links = [
   {
     name: "Mail",
+    handle: "matthieu.caron.pro@gmail.com",
     url: "mailto:matthieu.caron.pro@gmail.com",
     external: false,
   },
   {
-    name: "Twitter / X",
+    name: "X",
+    handle: "@graphmatth",
     url: "https://x.com/graphmatth",
     external: true,
   },
   {
-    name: "Github",
+    name: "GitHub",
+    handle: "graphmatth",
     url: "https://github.com/graphmatth",
     external: true,
   },
   {
-    name: "Linkedin",
+    name: "LinkedIn",
+    handle: "matthieu-caron",
     url: "https://www.linkedin.com/in/matthieu-caron/",
     external: true,
-  }
+  },
 ];
 
 interface Props {
   stager?: number;
 }
 
-const  { stager = 3 } = Astro.props
-
+const { stager = 3 } = Astro.props;
 ---
 
-<footer data-animate style={{ "--stagger": stager }} >
-  <h3>Connect</h3>
-  <ul class="footer-links">
+<footer data-animate style={{ "--stagger": stager }}>
+  <h2>Elsewhere</h2>
+  <ul>
     {
-      socialNetwork.map((network) => {
-        return (
-          <li>
-            <a href={network.url} target={`${network.external ? "_blank" : "_selft"}`} rel="noopener noreferrer">
-              {network.name}
-            </a>
-          </li>
-        );
-      })
+      links.map((link) => (
+        <li>
+          <a
+            href={link.url}
+            {...(link.external
+              ? { target: "_blank", rel: "noopener noreferrer" }
+              : {})}
+          >
+            <span>{link.name}</span>
+            <span class="handle">{link.handle}</span>
+          </a>
+        </li>
+      ))
     }
   </ul>
 </footer>
 
 <style>
   footer {
-    border-top: 1px solid rgba(var(--fg-color), 0.085);
-    padding: 2.5rem 1rem 1rem;
-    margin: 2.5rem auto ;
+    --muted: rgba(var(--fg-color), 0.5);
     max-width: 800px;
     width: 100%;
+    margin: 3rem auto 2.5rem;
+    padding: 0 1rem 1rem;
+    color: var(--text-color);
+    line-height: 1.6;
   }
 
-  h3 {
-    margin-bottom: 1rem;
-    margin-top: 1rem;
+  h2 {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px dashed rgba(var(--fg-color), 0.16);
+    font-weight: 500;
   }
 
-  .footer-links {
+  a {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    justify-content: space-between;
     gap: 1rem;
-    & a {
-      color: var(--fg-color);
-      text-underline-offset: 2px;
+    padding: 0.55rem 0;
+    border-bottom: 1px solid rgba(var(--fg-color), 0.09);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:focus-visible {
+    outline: 2px solid rgba(var(--fg-color), 0.16);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .handle {
+    color: var(--muted);
+    transition: color 150ms ease;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    a:hover .handle {
+      color: var(--text-color);
     }
   }
 
-  footer li {
-    color: var(--text-color);
+  @media (max-width: 520px) {
+    .handle {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 </style>
