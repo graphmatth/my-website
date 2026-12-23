@@ -25,8 +25,8 @@ export const WORKS_ORDER = [
   "qomon",
 ];
 
-export const byWorksOrder = (a: { slug: string }, b: { slug: string }) =>
-  WORKS_ORDER.indexOf(a.slug) - WORKS_ORDER.indexOf(b.slug);
+export const byWorksOrder = (a: { id: string }, b: { id: string }) =>
+  WORKS_ORDER.indexOf(a.id) - WORKS_ORDER.indexOf(b.id);
 
 export const ids = {
   person: `${SITE.url}/#person`,

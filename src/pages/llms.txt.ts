@@ -17,7 +17,7 @@ export const GET: APIRoute = async () => {
     "",
     ...works.map(
       (work) =>
-        `- [${work.data.title}](${SITE.url}/${work.slug}/): ${work.data.description}`,
+        `- [${work.data.title}](${SITE.url}/${work.id}/): ${work.data.description}`,
     ),
     "",
     "## Contact",
