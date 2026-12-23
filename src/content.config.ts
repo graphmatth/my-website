@@ -1,6 +1,10 @@
-import { z, defineCollection } from "astro:content";
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
+import { z } from "astro/zod";
+
 const worksCollection = defineCollection({
-  type: "content",
+  // The entry id is the file name (works/gomojo.mdx -> "gomojo"), which is also its URL.
+  loader: glob({ pattern: "**/*.mdx", base: "./src/content/works" }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),

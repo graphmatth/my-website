@@ -1,5 +1,5 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
 import { getImage } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
 import { SITE, ids, breadcrumbSchema, byWorksOrder } from "../seo";
@@ -8,7 +8,7 @@ export async function getStaticPaths() {
   const works = await getCollection("works");
 
   return works.map((work) => ({
-    params: { work: work.slug },
+    params: { work: work.id },
     props: { work },
   }));
 }
@@ -16,7 +16,7 @@ export async function getStaticPaths() {
 const { work } = Astro.props;
 const { title, description, cover, coverAlt, stack, kind, lede, role, company, platform, year, outcome } = work.data;
 
-const { Content } = await work.render();
+const { Content } = await render(work);
 
 const facts = [
   { k: "Role", v: role },
@@ -27,7 +27,7 @@ const facts = [
 
 // The next case study, in the home's order, back to the first after the last.
 const ordered = (await getCollection("works", ({ data }) => !data.draft)).sort(byWorksOrder);
-const next = ordered[(ordered.findIndex((w) => w.slug === work.slug) + 1) % ordered.length];
+const next = ordered[(ordered.findIndex((w) => w.id === work.id) + 1) % ordered.length];
 
 const pageURL = new URL(Astro.url.pathname, Astro.site).href;
 
@@ -140,8 +140,8 @@ const schema = [
     </div>
 
     {
-      next && next.slug !== work.slug && (
-        <a class="next" href={`/${next.slug}`} data-animate style="--stagger: 4">
+      next && next.id !== work.id && (
+        <a class="next" href={`/${next.id}`} data-animate style="--stagger: 4">
           <span class="next-label">Next</span>
           <span class="next-title">{next.data.title}</span>
           <span class="next-kind">

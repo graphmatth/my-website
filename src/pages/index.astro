@@ -17,7 +17,7 @@ import qomonDash from "../assets/qomon/dashboard.jpg";
 const works = (await getCollection("works", ({ data }) => !data.draft)).sort(
   byWorksOrder,
 );
-const bySlug = Object.fromEntries(works.map((work) => [work.slug, work]));
+const bySlug = Object.fromEntries(works.map((work) => [work.id, work]));
 
 interface Project {
   title: string;
@@ -122,7 +122,7 @@ const schema = [
     itemListElement: works.map((work, index) => ({
       "@type": "ListItem",
       position: index + 1,
-      url: `${SITE.url}/${work.slug}/`,
+      url: `${SITE.url}/${work.id}/`,
       name: work.data.title,
     })),
   },

@@ -16,6 +16,11 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+    ignore:
+      # `astro check` (the type check in `npm run build`) refuses TypeScript 7 and asks for 6.
+      # Lift this once it supports 7, or once the build moves to @astrojs/ts-content-mapper.
+      - dependency-name: typescript
+        versions: [">=7.0.0"]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
