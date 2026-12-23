@@ -19,7 +19,6 @@ stack: ["React", "Gatsby", "Prismic CMS", "Styled Components", "Radix UI"]
 import { Image } from "astro:assets";
 import Section from "../../components/work/Section.astro";
 import Figure from "../../components/work/Figure.astro";
-import ModalComponent from "../../components/demo-modal-component/index.tsx";
 
 import goodmedWebsite from "../../assets/goodmed-website/goodmed-website.png";
 import prismicSlice from "../../assets/goodmed-website/prismic-slice.svg";
@@ -47,6 +46,5 @@ import prismicSlice from "../../assets/goodmed-website/prismic-slice.svg";
 </Section>
 
 <Section label="Details" title="Accessible, and faithful to the design">
-  <p>Radix UI primitives keep dialogs and menus usable with a keyboard and a screen reader, and CSS techniques like clip-path match the original design closely. Try it below.</p>
-  <ModalComponent client:visible />
+  <p>Radix UI primitives keep dialogs and menus usable with a keyboard and a screen reader, and CSS techniques like clip-path match the original design closely.</p>
 </Section>
