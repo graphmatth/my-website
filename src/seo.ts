@@ -18,8 +18,8 @@ export const SITE = {
 
 /** Order of the works on the home page. */
 export const WORKS_ORDER = [
-  "design-system",
   "goodmed-application",
+  "design-system",
   "goodmed-website",
   "gomojo",
   "qomon",

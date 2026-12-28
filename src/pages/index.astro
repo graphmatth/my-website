@@ -75,17 +75,17 @@ const selected: Project[] = [
     note: "Case study coming soon",
   },
   {
-    title: "Synapse Design System",
-    outcome: "Component library",
+    title: "Goodmed application",
+    outcome: "Onboarding conversion up",
     description:
-      "Boto, Synapse’s React component library: compound components, documented in Storybook and tested with Jest.",
-    tags: ["React", "Storybook", "Jest", "Css-in-Js"],
-    href: "/design-system",
-    visuals: visuals["design-system"],
+      "A consumer health app that explains your treatments with reliable medical information. With the product design team, I rebuilt its onboarding, one idea per screen with a progress bar, which raised the onboarding conversion rate measured in Amplitude. I also added a lockout after repeated failed sign-ins.",
+    tags: ["Onboarding", "Conversion", "Amplitude", "React", "Cordova"],
+    href: "/goodmed-application",
+    visuals: visuals["goodmed-application"],
   },
 ];
 
-const earlier = ["goodmed-website", "goodmed-application", "gomojo", "qomon"].map((slug) => {
+const earlier = ["design-system", "goodmed-website", "gomojo", "qomon"].map((slug) => {
   const { title, company, kind, lede } = bySlug[slug].data;
   return { slug, title, company, kind, lede, visuals: visuals[slug] };
 });
