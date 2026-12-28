@@ -1,5 +1,5 @@
 ---
-/* The "Need me anyway?" letter. Logic lives in src/scripts/hireLetter.ts. */
+/* The "Get in touch" letter. Logic lives in src/scripts/hireLetter.ts. */
 ---
 
 <div class="hl" data-hire-letter>
@@ -61,6 +61,14 @@
   }
   .hl-meta span {
     font-size: 14px;
+  }
+  /* iOS Safari zooms into any field under 16px when it gets focus: on touch screens the whole
+     line goes to 16px, so editing the subject keeps the page still. */
+  @media (pointer: coarse) {
+    .hl-meta,
+    .hl-meta span {
+      font-size: 16px;
+    }
   }
   .hl-subject {
     color: var(--text-color);
